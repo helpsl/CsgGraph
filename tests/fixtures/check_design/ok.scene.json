@@ -1,0 +1,1 @@
+{"name": "ok", "components": [], "children": [{"name": "a", "components": [{"type": "ProceduralGeometry", "filePath": "hw.geom.json"}, {"type": "CsgArgs", "args": {"ID": "block"}}], "children": []}]}

@@ -1,0 +1,528 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 86905287..eb73904a 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,6 +1,7 @@
+-cmake_minimum_required (VERSION 3.1 FATAL_ERROR)
++set(OCCT_ROOT ${CMAKE_CURRENT_LIST_DIR})
++cmake_minimum_required (VERSION 3.5 FATAL_ERROR)
+ 
+-set (CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/adm/cmake")
++set (CMAKE_MODULE_PATH "${OCCT_ROOT}/adm/cmake")
+ 
+ set (CMAKE_SUPPRESS_REGENERATION TRUE)
+ 
+@@ -31,7 +32,7 @@ macro (OCCT_INCLUDE_CMAKE_FILE BEING_INCLUDED_FILE)
+   if (BUILD_PATCH AND EXISTS "${BUILD_PATCH}/${BEING_INCLUDED_FILE}.cmake")
+     include (${BUILD_PATCH}/${BEING_INCLUDED_FILE}.cmake)
+   else()
+-    include (${CMAKE_SOURCE_DIR}/${BEING_INCLUDED_FILE}.cmake)
++    include (${OCCT_ROOT}/${BEING_INCLUDED_FILE}.cmake)
+   endif()
+ endmacro()
+ 
+@@ -932,7 +933,7 @@ string(TIMESTAMP CURRENT_TIME "%H:%M:%S")
+ message (STATUS "\nInfo: \(${CURRENT_TIME}\) Start collecting all OCCT header files into ${CMAKE_BINARY_DIR}/inc ...")
+ 
+ # collect all the headers to <binary dir>/inc folder
+-COLLECT_AND_INSTALL_OCCT_HEADER_FILES ("${CMAKE_BINARY_DIR}" "${BUILD_TOOLKITS}" "${CMAKE_SOURCE_DIR}/src" "${INSTALL_DIR_INCLUDE}")
++COLLECT_AND_INSTALL_OCCT_HEADER_FILES ("${CMAKE_BINARY_DIR}" "${BUILD_TOOLKITS}" "${OCCT_ROOT}/src" "${INSTALL_DIR_INCLUDE}")
+ 
+ string(TIMESTAMP CURRENT_TIME "%H:%M:%S")
+ message (STATUS "Info: \(${CURRENT_TIME}\) End the collecting")
+@@ -964,7 +965,7 @@ if (BUILD_Inspector)
+   # collect all the headers to <binary dir>/inc/inspector folder
+   string(TIMESTAMP CURRENT_TIME "%H:%M:%S")
+   message (STATUS "\nInfo: \(${CURRENT_TIME}\) Start collecting all OCCT tool header files into ${CMAKE_BINARY_DIR}/inc/inspector ...")
+-  COLLECT_AND_INSTALL_OCCT_HEADER_FILES ("${CMAKE_BINARY_DIR}" "${BUILD_TOOL_TOOLKITS}" "${CMAKE_SOURCE_DIR}/tools" "${INSTALL_DIR_INCLUDE}/inspector")
++  COLLECT_AND_INSTALL_OCCT_HEADER_FILES ("${CMAKE_BINARY_DIR}" "${BUILD_TOOL_TOOLKITS}" "${OCCT_ROOT}/tools" "${INSTALL_DIR_INCLUDE}/inspector")
+ endif()
+ 
+ # OCCT samples
+@@ -1014,7 +1015,7 @@ if (${DRAWEXE_INDEX} GREATER -1)
+     install (FILES "${BUILD_PATCH}/adm/templates/draw.${SCRIPT_EXT}" DESTINATION  "${INSTALL_DIR_SCRIPT}"
+             PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_WRITE WORLD_EXECUTE)
+   else()
+-    install (FILES "${CMAKE_SOURCE_DIR}/adm/templates/draw.${SCRIPT_EXT}" DESTINATION  "${INSTALL_DIR_SCRIPT}"
++    install (FILES "${OCCT_ROOT}/adm/templates/draw.${SCRIPT_EXT}" DESTINATION  "${INSTALL_DIR_SCRIPT}"
+             PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_WRITE WORLD_EXECUTE)
+   endif()
+ 
+@@ -1166,7 +1167,7 @@ endif()
+ message (STATUS "Info: \(${CURRENT_TIME}\) OCCT toolkits processed")
+ # samples do not support patch usage
+ if (BUILD_SAMPLES_MFC OR BUILD_SAMPLES_QT)
+-  set (OCCT_ROOT ${CMAKE_SOURCE_DIR})
++  set (OCCT_ROOT ${OCCT_ROOT})
+ endif()
+ 
+ if (BUILD_SAMPLES_MFC)
+@@ -1219,7 +1220,7 @@ if (BUILD_TOOL_TOOLKITS)
+     install (FILES "${BUILD_PATCH}/adm/templates/inspector.${SCRIPT_EXT}" DESTINATION  "${INSTALL_DIR_SCRIPT}"
+             PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_WRITE WORLD_EXECUTE)
+   else()
+-    install (FILES "${CMAKE_SOURCE_DIR}/adm/templates/inspector.${SCRIPT_EXT}" DESTINATION  "${INSTALL_DIR_SCRIPT}"
++    install (FILES "${OCCT_ROOT}/adm/templates/inspector.${SCRIPT_EXT}" DESTINATION  "${INSTALL_DIR_SCRIPT}"
+             PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_WRITE WORLD_EXECUTE)
+   endif()
+ 
+@@ -1271,7 +1272,7 @@ foreach (OCCT_CONFIGURATION ${CMAKE_CONFIGURATION_TYPES})
+   endforeach()
+   set (SET_OpenCASCADE_CMAKE_C_FLAGS "${CMAKE_C_FLAGS_${OCCT_CONFIGURATION_UPPER}}")
+   set (SET_OpenCASCADE_CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS_${OCCT_CONFIGURATION_UPPER}}")
+-  configure_file("${CMAKE_SOURCE_DIR}/adm/templates/OpenCASCADECompileDefinitionsAndFlags.cmake.in" "OpenCASCADECompileDefinitionsAndFlags-${OCCT_CONFIGURATION_LOWER}.cmake" @ONLY)
++  configure_file("${OCCT_ROOT}/adm/templates/OpenCASCADECompileDefinitionsAndFlags.cmake.in" "OpenCASCADECompileDefinitionsAndFlags-${OCCT_CONFIGURATION_LOWER}.cmake" @ONLY)
+ endforeach()
+ # install OpenCASCADE config file with compile definitions and C/C++ flags ONLY for current configuration
+ install (CODE "string (TOLOWER \"\${CMAKE_INSTALL_CONFIG_NAME}\" CMAKE_INSTALL_CONFIG_NAME_LOWER)")
+@@ -1315,7 +1316,7 @@ if (APPLE)
+ endif()
+ 
+ # Configure and install cmake config file
+-configure_file("${CMAKE_SOURCE_DIR}/adm/templates/OpenCASCADEConfig.cmake.in" "OpenCASCADEConfig.cmake" @ONLY)
++configure_file("${OCCT_ROOT}/adm/templates/OpenCASCADEConfig.cmake.in" "OpenCASCADEConfig.cmake" @ONLY)
+ install(FILES "${CMAKE_BINARY_DIR}/OpenCASCADEConfig.cmake" DESTINATION  "${INSTALL_DIR_CMAKE}")
+ 
+ # Configure cmake version file
+diff --git a/adm/cmake/cotire.cmake b/adm/cmake/cotire.cmake
+index acdca71a..30e3c428 100644
+--- a/adm/cmake/cotire.cmake
++++ b/adm/cmake/cotire.cmake
+@@ -622,7 +622,7 @@ function (cotire_get_target_include_directories _config _language _target _inclu
+ 	list (LENGTH _includeDirs _projectInsertIndex)
+ 	foreach (_dir ${_dirs})
+ 		if (CMAKE_INCLUDE_DIRECTORIES_PROJECT_BEFORE)
+-			cotire_check_is_path_relative_to("${_dir}" _isRelative "${CMAKE_SOURCE_DIR}" "${CMAKE_BINARY_DIR}")
++			cotire_check_is_path_relative_to("${_dir}" _isRelative "${OCCT_ROOT}" "${CMAKE_BINARY_DIR}")
+ 			if (_isRelative)
+ 				list (LENGTH _includeDirs _len)
+ 				if (_len EQUAL _projectInsertIndex)
+@@ -2769,8 +2769,8 @@ function (cotire_init_cotire_target_properties _target)
+ 	endif()
+ 	get_property(_isSet TARGET ${_target} PROPERTY COTIRE_PREFIX_HEADER_IGNORE_PATH SET)
+ 	if (NOT _isSet)
+-		set_property(TARGET ${_target} PROPERTY COTIRE_PREFIX_HEADER_IGNORE_PATH "${CMAKE_SOURCE_DIR}")
+-		cotire_check_is_path_relative_to("${CMAKE_BINARY_DIR}" _isRelative "${CMAKE_SOURCE_DIR}")
++		set_property(TARGET ${_target} PROPERTY COTIRE_PREFIX_HEADER_IGNORE_PATH "${OCCT_ROOT}")
++		cotire_check_is_path_relative_to("${CMAKE_BINARY_DIR}" _isRelative "${OCCT_ROOT}")
+ 		if (NOT _isRelative)
+ 			set_property(TARGET ${_target} APPEND PROPERTY COTIRE_PREFIX_HEADER_IGNORE_PATH "${CMAKE_BINARY_DIR}")
+ 		endif()
+@@ -4029,7 +4029,7 @@ else()
+ 			"The property can be set to a list of directories."
+ 			"If a header file is found in one of these directories or sub-directories, it will be excluded from the generated prefix header."
+ 			"Inherited from directory."
+-			"If not set, this property is initialized to \${CMAKE_SOURCE_DIR};\${CMAKE_BINARY_DIR}."
++			"If not set, this property is initialized to \${OCCT_ROOT};\${CMAKE_BINARY_DIR}."
+ 	)
+ 
+ 	define_property(
+diff --git a/adm/cmake/occt_macros.cmake b/adm/cmake/occt_macros.cmake
+index 9fd3ec4c..063f5649 100644
+--- a/adm/cmake/occt_macros.cmake
++++ b/adm/cmake/occt_macros.cmake
+@@ -136,7 +136,7 @@ function (OCCT_ORIGIN_AND_PATCHED_FILES RELATIVE_PATH SEARCH_TEMPLATE RESULT)
+     file (GLOB FOUND_FILES "${BUILD_PATCH}/${RELATIVE_PATH}/${SEARCH_TEMPLATE}")
+   endif()
+ 
+-  file (GLOB ORIGIN_FILES "${CMAKE_SOURCE_DIR}/${RELATIVE_PATH}/${SEARCH_TEMPLATE}")
++  file (GLOB ORIGIN_FILES "${OCCT_ROOT}/${RELATIVE_PATH}/${SEARCH_TEMPLATE}")
+   foreach (ORIGIN_FILE ${ORIGIN_FILES})
+     # check for existence of patched version of current file
+     if (NOT BUILD_PATCH OR NOT EXISTS "${BUILD_PATCH}/${RELATIVE_PATH}")
+@@ -199,7 +199,7 @@ macro (OCCT_INSTALL_FILE_OR_DIR BEING_INSTALLED_OBJECT DESTINATION_PATH)
+   if (BUILD_PATCH AND EXISTS "${BUILD_PATCH}/${BEING_INSTALLED_OBJECT}")
+     if (IS_DIRECTORY "${BUILD_PATCH}/${BEING_INSTALLED_OBJECT}")
+       # first of all, install original files
+-      install (DIRECTORY "${CMAKE_SOURCE_DIR}/${BEING_INSTALLED_OBJECT}" DESTINATION  "${DESTINATION_PATH}")
++      install (DIRECTORY "${OCCT_ROOT}/${BEING_INSTALLED_OBJECT}" DESTINATION  "${DESTINATION_PATH}")
+ 
+       # secondly, rewrite original files with patched ones
+       install (DIRECTORY "${BUILD_PATCH}/${BEING_INSTALLED_OBJECT}" DESTINATION  "${DESTINATION_PATH}")
+@@ -207,10 +207,10 @@ macro (OCCT_INSTALL_FILE_OR_DIR BEING_INSTALLED_OBJECT DESTINATION_PATH)
+       install (FILES     "${BUILD_PATCH}/${BEING_INSTALLED_OBJECT}" DESTINATION  "${DESTINATION_PATH}")
+     endif()
+   else()
+-    if (IS_DIRECTORY "${CMAKE_SOURCE_DIR}/${BEING_INSTALLED_OBJECT}")
+-      install (DIRECTORY "${CMAKE_SOURCE_DIR}/${BEING_INSTALLED_OBJECT}" DESTINATION  "${DESTINATION_PATH}")
++    if (IS_DIRECTORY "${OCCT_ROOT}/${BEING_INSTALLED_OBJECT}")
++      install (DIRECTORY "${OCCT_ROOT}/${BEING_INSTALLED_OBJECT}" DESTINATION  "${DESTINATION_PATH}")
+     else()
+-      install (FILES     "${CMAKE_SOURCE_DIR}/${BEING_INSTALLED_OBJECT}" DESTINATION  "${DESTINATION_PATH}")
++      install (FILES     "${OCCT_ROOT}/${BEING_INSTALLED_OBJECT}" DESTINATION  "${DESTINATION_PATH}")
+     endif()
+   endif()
+ endmacro()
+@@ -219,7 +219,7 @@ macro (OCCT_CONFIGURE_AND_INSTALL BEING_CONGIRUGED_FILE BUILD_NAME INSTALL_NAME
+   if (BUILD_PATCH AND EXISTS "${BUILD_PATCH}/${BEING_CONGIRUGED_FILE}")
+     configure_file("${BUILD_PATCH}/${BEING_CONGIRUGED_FILE}" "${BUILD_NAME}" @ONLY)
+   else()
+-    configure_file("${CMAKE_SOURCE_DIR}/${BEING_CONGIRUGED_FILE}" "${BUILD_NAME}" @ONLY)
++    configure_file("${OCCT_ROOT}/${BEING_CONGIRUGED_FILE}" "${BUILD_NAME}" @ONLY)
+   endif()
+ 
+   install(FILES "${OCCT_BINARY_DIR}/${BUILD_NAME}" DESTINATION  "${DESTINATION_PATH}" RENAME ${INSTALL_NAME})
+@@ -229,12 +229,12 @@ macro (COLLECT_AND_INSTALL_OCCT_HEADER_FILES ROOT_TARGET_OCCT_DIR OCCT_BUILD_TOO
+   set (OCCT_USED_PACKAGES)
+ 
+   # consider patched header.in template
+-  set (TEMPLATE_HEADER_PATH "${CMAKE_SOURCE_DIR}/adm/templates/header.in")
++  set (TEMPLATE_HEADER_PATH "${OCCT_ROOT}/adm/templates/header.in")
+   if (BUILD_PATCH AND EXISTS "${BUILD_PATCH}/adm/templates/header.in")
+     set (TEMPLATE_HEADER_PATH "${BUILD_PATCH}/adm/templates/header.in")
+   endif()
+ 
+-  set (ROOT_OCCT_DIR ${CMAKE_SOURCE_DIR})
++  set (ROOT_OCCT_DIR ${OCCT_ROOT})
+ 
+   foreach (OCCT_USED_TOOLKIT ${OCCT_BUILD_TOOLKITS})
+     # append all required package folders
+@@ -376,8 +376,8 @@ endmacro()
+ 
+ macro (OCCT_COPY_FILE_OR_DIR BEING_COPIED_OBJECT DESTINATION_PATH)
+   # first of all, copy original files
+-  if (EXISTS "${CMAKE_SOURCE_DIR}/${BEING_COPIED_OBJECT}")
+-    file (COPY "${CMAKE_SOURCE_DIR}/${BEING_COPIED_OBJECT}" DESTINATION  "${DESTINATION_PATH}")
++  if (EXISTS "${OCCT_ROOT}/${BEING_COPIED_OBJECT}")
++    file (COPY "${OCCT_ROOT}/${BEING_COPIED_OBJECT}" DESTINATION  "${DESTINATION_PATH}")
+   endif()
+ 
+   if (BUILD_PATCH AND EXISTS "${BUILD_PATCH}/${BEING_COPIED_OBJECT}")
+@@ -390,15 +390,15 @@ macro (OCCT_CONFIGURE BEING_CONGIRUGED_FILE FINAL_NAME)
+   if (BUILD_PATCH AND EXISTS "${BUILD_PATCH}/${BEING_CONGIRUGED_FILE}")
+     configure_file("${BUILD_PATCH}/${BEING_CONGIRUGED_FILE}" "${FINAL_NAME}" @ONLY)
+   else()
+-    configure_file("${CMAKE_SOURCE_DIR}/${BEING_CONGIRUGED_FILE}" "${FINAL_NAME}" @ONLY)
++    configure_file("${OCCT_ROOT}/${BEING_CONGIRUGED_FILE}" "${FINAL_NAME}" @ONLY)
+   endif()
+ endmacro()
+ 
+ macro (OCCT_ADD_SUBDIRECTORY BEING_ADDED_DIRECTORY)
+   if (BUILD_PATCH AND EXISTS "${BUILD_PATCH}/${BEING_ADDED_DIRECTORY}/CMakeLists.txt")
+     add_subdirectory(${BUILD_PATCH}/${BEING_ADDED_DIRECTORY})
+-  elseif (EXISTS "${CMAKE_SOURCE_DIR}/${BEING_ADDED_DIRECTORY}/CMakeLists.txt")
+-    add_subdirectory (${CMAKE_SOURCE_DIR}/${BEING_ADDED_DIRECTORY})
++  elseif (EXISTS "${OCCT_ROOT}/${BEING_ADDED_DIRECTORY}/CMakeLists.txt")
++    add_subdirectory (${OCCT_ROOT}/${BEING_ADDED_DIRECTORY})
+   else()
+     message (STATUS "${BEING_ADDED_DIRECTORY} directory is not included")
+   endif()
+@@ -413,8 +413,8 @@ function (OCCT_IS_PRODUCT_REQUIRED CSF_VAR_NAME USE_PRODUCT)
+     foreach (USED_TOOLKIT ${BUILD_TOOLKITS})
+       if (BUILD_PATCH AND EXISTS "${BUILD_PATCH}/src/${USED_TOOLKIT}/EXTERNLIB")
+         file (READ "${BUILD_PATCH}/src/${USED_TOOLKIT}/EXTERNLIB" FILE_CONTENT)
+-      elseif (EXISTS "${CMAKE_SOURCE_DIR}/src/${USED_TOOLKIT}/EXTERNLIB")
+-        file (READ "${CMAKE_SOURCE_DIR}/src/${USED_TOOLKIT}/EXTERNLIB" FILE_CONTENT)
++      elseif (EXISTS "${OCCT_ROOT}/src/${USED_TOOLKIT}/EXTERNLIB")
++        file (READ "${OCCT_ROOT}/src/${USED_TOOLKIT}/EXTERNLIB" FILE_CONTENT)
+       endif()
+ 
+       string (REGEX MATCH "${CSF_VAR_NAME}" DOES_FILE_CONTAIN "${FILE_CONTENT}")
+@@ -431,8 +431,8 @@ function (FILE_TO_LIST FILE_NAME FILE_CONTENT)
+   set (LOCAL_FILE_CONTENT)
+   if (BUILD_PATCH AND EXISTS "${BUILD_PATCH}/${FILE_NAME}")
+     file (STRINGS "${BUILD_PATCH}/${FILE_NAME}" LOCAL_FILE_CONTENT)
+-  elseif (EXISTS "${CMAKE_SOURCE_DIR}/${FILE_NAME}")
+-    file (STRINGS "${CMAKE_SOURCE_DIR}/${FILE_NAME}" LOCAL_FILE_CONTENT)
++  elseif (EXISTS "${OCCT_ROOT}/${FILE_NAME}")
++    file (STRINGS "${OCCT_ROOT}/${FILE_NAME}" LOCAL_FILE_CONTENT)
+   endif()
+ 
+   set (${FILE_CONTENT} ${LOCAL_FILE_CONTENT} PARENT_SCOPE)
+@@ -530,7 +530,7 @@ function (OCC_VERSION OCC_VERSION_MAJOR OCC_VERSION_MINOR OCC_VERSION_MAINTENANC
+   set (OCC_VERSION_DEVELOPMENT   dev)
+   set (OCC_VERSION_COMPLETE      "7.0.0")
+  
+-  set (STANDARD_VERSION_FILE "${CMAKE_SOURCE_DIR}/src/Standard/Standard_Version.hxx")
++  set (STANDARD_VERSION_FILE "${OCCT_ROOT}/src/Standard/Standard_Version.hxx")
+   if (BUILD_PATCH AND EXISTS "${BUILD_PATCH}/src/Standard/Standard_Version.hxx")
+     set (STANDARD_VERSION_FILE "${BUILD_PATCH}/src/Standard/Standard_Version.hxx")
+   endif()
+diff --git a/adm/cmake/occt_resources.cmake b/adm/cmake/occt_resources.cmake
+index d51df4d3..63c3684f 100644
+--- a/adm/cmake/occt_resources.cmake
++++ b/adm/cmake/occt_resources.cmake
+@@ -3,8 +3,8 @@
+ macro (OCCT_GENERATE_CONTENT_ONLY CurrentResource)
+   set (RESOURCE_FILES)
+   set (isResDirectory FALSE)
+-  if (IS_DIRECTORY "${CMAKE_SOURCE_DIR}/src/${CurrentResource}")
+-    file (STRINGS "${CMAKE_SOURCE_DIR}/src/${CurrentResource}/FILES" RESOURCE_FILES)
++  if (IS_DIRECTORY "${OCCT_ROOT}/src/${CurrentResource}")
++    file (STRINGS "${OCCT_ROOT}/src/${CurrentResource}/FILES" RESOURCE_FILES)
+     set (CurrentResource_Directory "${CurrentResource}")
+     set (isResDirectory TRUE)
+   else()
+@@ -36,13 +36,13 @@ macro (OCCT_GENERATE_CONTENT_ONLY CurrentResource)
+         endif()
+ 
+         if (toProcessResFile)
+-          message(STATUS "Info. Generating header file from resource file: ${CMAKE_SOURCE_DIR}/src/${CurrentResource_Directory}/${RESOURCE_FILE}")
++          message(STATUS "Info. Generating header file from resource file: ${OCCT_ROOT}/src/${CurrentResource_Directory}/${RESOURCE_FILE}")
+ 
+           # generate content for header file
+           set (OCCT_HEADER_FILE_CONTENT "// This file has been automatically generated from resource file src/${CurrentResource_Directory}/${RESOURCE_FILE}\n\n")
+ 
+           # read resource file
+-          file (STRINGS "${CMAKE_SOURCE_DIR}/src/${CurrentResource_Directory}/${RESOURCE_FILE}" RESOURCE_FILE_LINES_LIST)
++          file (STRINGS "${OCCT_ROOT}/src/${CurrentResource_Directory}/${RESOURCE_FILE}" RESOURCE_FILE_LINES_LIST)
+ 
+           set (OCCT_HEADER_FILE_CONTENT "${OCCT_HEADER_FILE_CONTENT}static const char ${CurrentResource_Directory}_${CurrentResource_FileName}[] =")
+           foreach (line IN LISTS RESOURCE_FILE_LINES_LIST)
+@@ -52,11 +52,11 @@ macro (OCCT_GENERATE_CONTENT_ONLY CurrentResource)
+           set (OCCT_HEADER_FILE_CONTENT "${OCCT_HEADER_FILE_CONTENT};")
+ 
+           # Save generated content to header file
+-          set (HEADER_FILE "${CMAKE_SOURCE_DIR}/src/${CurrentResource_Directory}/${HEADER_FILE_NAME}")
++          set (HEADER_FILE "${OCCT_ROOT}/src/${CurrentResource_Directory}/${HEADER_FILE_NAME}")
+           if (EXISTS "${HEADER_FILE}")
+             file (REMOVE "${HEADER_FILE}")
+           endif()
+-          configure_file ("${CMAKE_SOURCE_DIR}/adm/templates/header.in" "${HEADER_FILE}" @ONLY NEWLINE_STYLE LF)
++          configure_file ("${OCCT_ROOT}/adm/templates/header.in" "${HEADER_FILE}" @ONLY NEWLINE_STYLE LF)
+         endif()
+       endif()
+     endforeach()
+diff --git a/adm/cmake/occt_toolkit.cmake b/adm/cmake/occt_toolkit.cmake
+index c9399159..c20fe000 100644
+--- a/adm/cmake/occt_toolkit.cmake
++++ b/adm/cmake/occt_toolkit.cmake
+@@ -71,13 +71,13 @@ foreach (OCCT_PACKAGE ${USED_PACKAGES})
+     list (LENGTH SOURCE_FILES_FLEX SOURCE_FILES_FLEX_LEN)
+ 
+     # remove old general version of FlexLexer
+-    if (EXISTS ${CMAKE_SOURCE_DIR}/${RELATIVE_SOURCES_DIR}/FlexLexer/FlexLexer.h)
+-      message (STATUS "Info: remove old FLEX header file: ${CMAKE_SOURCE_DIR}/${RELATIVE_SOURCES_DIR}/FlexLexer/FlexLexer.h")
+-      file(REMOVE ${CMAKE_SOURCE_DIR}/${RELATIVE_SOURCES_DIR}/FlexLexer/FlexLexer.h)
++    if (EXISTS ${OCCT_ROOT}/${RELATIVE_SOURCES_DIR}/FlexLexer/FlexLexer.h)
++      message (STATUS "Info: remove old FLEX header file: ${OCCT_ROOT}/${RELATIVE_SOURCES_DIR}/FlexLexer/FlexLexer.h")
++      file(REMOVE ${OCCT_ROOT}/${RELATIVE_SOURCES_DIR}/FlexLexer/FlexLexer.h)
+     endif()
+     # install copy of FlexLexer.h locally to allow further building without flex
+     if (FLEX_INCLUDE_DIR AND EXISTS "${FLEX_INCLUDE_DIR}/FlexLexer.h")
+-      configure_file("${FLEX_INCLUDE_DIR}/FlexLexer.h" "${CMAKE_SOURCE_DIR}/${RELATIVE_SOURCES_DIR}/FlexLexer/FlexLexer.h" @ONLY NEWLINE_STYLE LF)
++      configure_file("${FLEX_INCLUDE_DIR}/FlexLexer.h" "${OCCT_ROOT}/${RELATIVE_SOURCES_DIR}/FlexLexer/FlexLexer.h" @ONLY NEWLINE_STYLE LF)
+     endif()
+ 
+     # bison files
+@@ -103,7 +103,7 @@ foreach (OCCT_PACKAGE ${USED_PACKAGES})
+         if (EXISTS "${CURRENT_FLEX_FILE}" AND EXISTS "${CURRENT_BISON_FILE}" AND ${ARE_FILES_EQUAL})
+ 
+           # Note: files are generated in original source directory (not in patch!)
+-          set (FLEX_BISON_TARGET_DIR "${CMAKE_SOURCE_DIR}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}")
++          set (FLEX_BISON_TARGET_DIR "${OCCT_ROOT}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}")
+ 
+           # choose appropriate extension for generated files: "cxx" if source file contains
+           # instruction to generate C++ code, "c" otherwise
+@@ -141,7 +141,7 @@ foreach (OCCT_PACKAGE ${USED_PACKAGES})
+           endif()
+ 
+           BISON_TARGET (Parser_${CURRENT_BISON_FILE_NAME} ${CURRENT_BISON_FILE} "${FLEX_BISON_TARGET_DIR}/${BISON_OUTPUT_FILE}"
+-                        COMPILE_FLAGS "-p ${CURRENT_BISON_FILE_NAME} -l -M ${CMAKE_SOURCE_DIR}/${RELATIVE_SOURCES_DIR}/=")
++                        COMPILE_FLAGS "-p ${CURRENT_BISON_FILE_NAME} -l -M ${OCCT_ROOT}/${RELATIVE_SOURCES_DIR}/=")
+           FLEX_TARGET  (Scanner_${CURRENT_FLEX_FILE_NAME} ${CURRENT_FLEX_FILE} "${FLEX_BISON_TARGET_DIR}/${FLEX_OUTPUT_FILE}"
+                         COMPILE_FLAGS "-P${CURRENT_FLEX_FILE_NAME} -L")
+           ADD_FLEX_BISON_DEPENDENCY (Scanner_${CURRENT_FLEX_FILE_NAME} Parser_${CURRENT_BISON_FILE_NAME})
+@@ -163,13 +163,13 @@ foreach (OCCT_PACKAGE ${USED_PACKAGES})
+       file (STRINGS "${BUILD_PATCH}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/FILES" SOURCE_FILES_M REGEX ".+[.]mm")
+     endif()
+   else()
+-    file (STRINGS "${CMAKE_SOURCE_DIR}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/FILES"     HEADER_FILES_M   REGEX ".+[.]h")
+-    file (STRINGS "${CMAKE_SOURCE_DIR}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/FILES"     HEADER_FILES_LXX REGEX ".+[.]lxx")
+-    file (STRINGS "${CMAKE_SOURCE_DIR}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/FILES"     HEADER_FILES_GXX REGEX ".+[.]gxx")
++    file (STRINGS "${OCCT_ROOT}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/FILES"     HEADER_FILES_M   REGEX ".+[.]h")
++    file (STRINGS "${OCCT_ROOT}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/FILES"     HEADER_FILES_LXX REGEX ".+[.]lxx")
++    file (STRINGS "${OCCT_ROOT}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/FILES"     HEADER_FILES_GXX REGEX ".+[.]gxx")
+ 
+-    file (STRINGS "${CMAKE_SOURCE_DIR}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/FILES"     SOURCE_FILES_C REGEX ".+[.]c")
++    file (STRINGS "${OCCT_ROOT}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/FILES"     SOURCE_FILES_C REGEX ".+[.]c")
+     if(APPLE)
+-      file (STRINGS "${CMAKE_SOURCE_DIR}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/FILES"   SOURCE_FILES_M REGEX ".+[.]mm")
++      file (STRINGS "${OCCT_ROOT}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/FILES"   SOURCE_FILES_M REGEX ".+[.]mm")
+     endif()
+   endif()
+     
+@@ -185,8 +185,8 @@ foreach (OCCT_PACKAGE ${USED_PACKAGES})
+       list (APPEND USED_INCFILES "${BUILD_PATCH}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/${HEADER_FILE}")
+       SOURCE_GROUP ("Header Files\\${OCCT_PACKAGE_NAME}" FILES "${BUILD_PATCH}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/${HEADER_FILE}")
+     else()
+-      list (APPEND USED_INCFILES "${CMAKE_SOURCE_DIR}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/${HEADER_FILE}")
+-      SOURCE_GROUP ("Header Files\\${OCCT_PACKAGE_NAME}" FILES "${CMAKE_SOURCE_DIR}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/${HEADER_FILE}")
++      list (APPEND USED_INCFILES "${OCCT_ROOT}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/${HEADER_FILE}")
++      SOURCE_GROUP ("Header Files\\${OCCT_PACKAGE_NAME}" FILES "${OCCT_ROOT}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/${HEADER_FILE}")
+     endif()
+   endforeach()
+ 
+@@ -196,8 +196,8 @@ foreach (OCCT_PACKAGE ${USED_PACKAGES})
+       list (APPEND USED_SRCFILES "${BUILD_PATCH}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/${SOURCE_FILE}")
+       SOURCE_GROUP ("Source Files\\${OCCT_PACKAGE_NAME}" FILES "${BUILD_PATCH}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/${SOURCE_FILE}")
+     else()
+-      list (APPEND USED_SRCFILES "${CMAKE_SOURCE_DIR}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/${SOURCE_FILE}")
+-      SOURCE_GROUP ("Source Files\\${OCCT_PACKAGE_NAME}" FILES "${CMAKE_SOURCE_DIR}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/${SOURCE_FILE}")
++      list (APPEND USED_SRCFILES "${OCCT_ROOT}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/${SOURCE_FILE}")
++      SOURCE_GROUP ("Source Files\\${OCCT_PACKAGE_NAME}" FILES "${OCCT_ROOT}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/${SOURCE_FILE}")
+     endif()
+   endforeach()
+ 
+@@ -220,7 +220,7 @@ if (MSVC)
+   if (APPLY_OCCT_PATCH_DIR AND EXISTS "${APPLY_OCCT_PATCH_DIR}/adm/templates/occt_toolkit.rc.in")
+     configure_file("${APPLY_OCCT_PATCH_DIR}/adm/templates/occt_toolkit.rc.in" "${USED_RCFILE}" @ONLY)
+   else()
+-    configure_file("${CMAKE_SOURCE_DIR}/adm/templates/occt_toolkit.rc.in" "${USED_RCFILE}" @ONLY)
++    configure_file("${OCCT_ROOT}/adm/templates/occt_toolkit.rc.in" "${USED_RCFILE}" @ONLY)
+   endif()
+ endif()
+ 
+diff --git a/adm/cmake/qt_macro.cmake b/adm/cmake/qt_macro.cmake
+index ec897384..0441c669 100644
+--- a/adm/cmake/qt_macro.cmake
++++ b/adm/cmake/qt_macro.cmake
+@@ -79,8 +79,8 @@ macro (FIND_AND_WRAP_TS_FILE RESOURCE_FILE_NAME TARGET_FOLDER QM_FILES)
+ endmacro()
+ 
+ macro (FIND_AND_INSTALL_QT_RESOURCES OCCT_PACKAGE RESOURCE_FILES)
+-  file (STRINGS "${CMAKE_SOURCE_DIR}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/FILES"   TS_FILES   REGEX ".+[.]ts")
+-  file (STRINGS "${CMAKE_SOURCE_DIR}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/FILES"   QRC_FILES  REGEX ".+[.]qrc")
++  file (STRINGS "${OCCT_ROOT}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/FILES"   TS_FILES   REGEX ".+[.]ts")
++  file (STRINGS "${OCCT_ROOT}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/FILES"   QRC_FILES  REGEX ".+[.]qrc")
+ 
+   string (FIND "${OCCT_PACKAGE}" "/" _index)
+   if (_index GREATER -1)
+@@ -92,7 +92,7 @@ macro (FIND_AND_INSTALL_QT_RESOURCES OCCT_PACKAGE RESOURCE_FILES)
+ 
+   #message("QRC files are: ${QRC_FILES} in ${OCCT_PACKAGE}")
+   foreach (QRC_FILE ${QRC_FILES})
+-    set (QRC_FILE_RELATIVE "${CMAKE_SOURCE_DIR}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/${QRC_FILE}")
++    set (QRC_FILE_RELATIVE "${OCCT_ROOT}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/${QRC_FILE}")
+     if (EXISTS ${QRC_FILE_RELATIVE})
+       FIND_AND_WRAP_RESOURCE_FILE(${QRC_FILE_RELATIVE} RCC_FILES)
+       list (APPEND ${RESOURCE_FILES} "${RCC_FILES}")
+@@ -101,7 +101,7 @@ macro (FIND_AND_INSTALL_QT_RESOURCES OCCT_PACKAGE RESOURCE_FILES)
+ 
+   #message("TS files are: ${TS_FILES} in ${OCCT_PACKAGE}")
+   foreach (TS_FILE ${TS_FILES})
+-    set (TS_FILE_RELATIVE "${CMAKE_SOURCE_DIR}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/${TS_FILE}")
++    set (TS_FILE_RELATIVE "${OCCT_ROOT}/${RELATIVE_SOURCES_DIR}/${OCCT_PACKAGE}/${TS_FILE}")
+     FIND_AND_WRAP_TS_FILE(${TS_FILE_RELATIVE} "${TARGET_FOLDER}/${CURRENT_MODULE}" QM_FILES)
+     if (EXISTS ${TS_FILE_RELATIVE})
+       list (APPEND ${RESOURCE_FILES} "${TS_FILE_RELATIVE}")
+diff --git a/dox/CMakeLists.txt b/dox/CMakeLists.txt
+index 9af54a91..8cc2c9d0 100644
+--- a/dox/CMakeLists.txt
++++ b/dox/CMakeLists.txt
+@@ -1,7 +1,7 @@
+ project (Overview)
+ 
+ # directory that contains all raw OCCT overview articles (markdown format)
+-set (OCCT_OVERVIEW_DIR "${CMAKE_SOURCE_DIR}/dox")
++set (OCCT_OVERVIEW_DIR "${OCCT_ROOT}/dox")
+ 
+ # directory that contains resources for the generation of OCCT documentation
+ set (OCCT_OVERVIEW_RESOURCE_DIR "${OCCT_OVERVIEW_DIR}/resources")
+@@ -43,7 +43,7 @@ configure_file ("${OCCT_OVERVIEW_RESOURCE_DIR}/occt_ug_html.doxyfile" "${OCCT_CO
+ file (APPEND ${OCCT_CONFIG_FOR_DOXYGEN} "\nPROJECT_NUMBER         = ${OCC_VERSION_STRING_EXT}")
+ file (APPEND ${OCCT_CONFIG_FOR_DOXYGEN} "\nOUTPUT_DIRECTORY       = ${OCCT_GENERATED_OVERVIEW_DIR}/.")
+ file (APPEND ${OCCT_CONFIG_FOR_DOXYGEN} "\nPROJECT_LOGO           = ${OCCT_OVERVIEW_DIR}/resources/occ_logo.png")
+-file (APPEND ${OCCT_CONFIG_FOR_DOXYGEN} "\nEXAMPLE_PATH           = ${CMAKE_SOURCE_DIR}/src")
++file (APPEND ${OCCT_CONFIG_FOR_DOXYGEN} "\nEXAMPLE_PATH           = ${OCCT_ROOT}/src")
+ 
+ set (OCCT_ARTICLE_PARAM_INPUT     "INPUT                  =")
+ set (OCCT_ARTICLE_PARAM_IMAGEPATH "IMAGE_PATH             = ${OCCT_OVERVIEW_DIR}/resources/ ")
+diff --git a/samples/qt/IESample/CMakeLists.txt b/samples/qt/IESample/CMakeLists.txt
+index d29fa8ba..67ddec85 100644
+--- a/samples/qt/IESample/CMakeLists.txt
++++ b/samples/qt/IESample/CMakeLists.txt
+@@ -1,8 +1,8 @@
+ project(IESample)
+ 
+ OCCT_INCLUDE_CMAKE_FILE (adm/cmake/occt_toolkit_prepare_sample)
+-include_directories("${CMAKE_SOURCE_DIR}/${RELATIVE_DIR}/Interface/src")
+-include_directories("${CMAKE_SOURCE_DIR}/${RELATIVE_DIR}/Common/src")
++include_directories("${OCCT_ROOT}/${RELATIVE_DIR}/Interface/src")
++include_directories("${OCCT_ROOT}/${RELATIVE_DIR}/Common/src")
+ OCCT_INCLUDE_CMAKE_FILE (adm/cmake/occt_toolkit)
+ OCCT_INCLUDE_CMAKE_FILE (adm/cmake/occt_toolkit_prepare_sample)
+ 
+diff --git a/samples/qt/OCCTOverview/CMakeLists.txt b/samples/qt/OCCTOverview/CMakeLists.txt
+index e9afaa4f..67306962 100644
+--- a/samples/qt/OCCTOverview/CMakeLists.txt
++++ b/samples/qt/OCCTOverview/CMakeLists.txt
+@@ -1,7 +1,7 @@
+ project(OCCTOverview)
+ 
+ OCCT_INCLUDE_CMAKE_FILE (adm/cmake/occt_toolkit_prepare_sample)
+-include_directories("${CMAKE_SOURCE_DIR}/${RELATIVE_DIR}/../OCCTOverview/code")
++include_directories("${OCCT_ROOT}/${RELATIVE_DIR}/../OCCTOverview/code")
+ OCCT_INCLUDE_CMAKE_FILE (adm/cmake/occt_toolkit)
+ OCCT_INCLUDE_CMAKE_FILE (adm/cmake/occt_toolkit_prepare_sample)
+ 
+diff --git a/samples/qt/Tutorial/CMakeLists.txt b/samples/qt/Tutorial/CMakeLists.txt
+index c5b08c52..c671e765 100644
+--- a/samples/qt/Tutorial/CMakeLists.txt
++++ b/samples/qt/Tutorial/CMakeLists.txt
+@@ -1,8 +1,8 @@
+ project(Tutorial)
+ 
+ OCCT_INCLUDE_CMAKE_FILE (adm/cmake/occt_toolkit_prepare_sample)
+-include_directories("${CMAKE_SOURCE_DIR}/${RELATIVE_DIR}/Interface/src")
+-include_directories("${CMAKE_SOURCE_DIR}/${RELATIVE_DIR}/Common/src")
++include_directories("${OCCT_ROOT}/${RELATIVE_DIR}/Interface/src")
++include_directories("${OCCT_ROOT}/${RELATIVE_DIR}/Common/src")
+ OCCT_INCLUDE_CMAKE_FILE (adm/cmake/occt_toolkit)
+ OCCT_INCLUDE_CMAKE_FILE (adm/cmake/occt_toolkit_prepare_sample)
+ 
+diff --git a/tools/CMakeLists.txt b/tools/CMakeLists.txt
+index beb934f7..4204a496 100644
+--- a/tools/CMakeLists.txt
++++ b/tools/CMakeLists.txt
+@@ -24,9 +24,9 @@ else()
+   set (ADDITIONAL_DLL_DIR "${ADDITIONAL_DLL_DIR}" CACHE PATH "${ADDITIONAL_DLL_DIR_DESCR}" FORCE)
+ endif()
+ 
+-set (CURRENT_DIR "${CMAKE_SOURCE_DIR}")
+-set (CMAKE_SOURCE_DIR "${CMAKE_SOURCE_DIR}/.." CACHE INTERNAL "" FORCE)
+-set (CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/adm/cmake")
++set (CURRENT_DIR "${OCCT_ROOT}")
++set (CMAKE_SOURCE_DIR "${OCCT_ROOT}/.." CACHE INTERNAL "" FORCE)
++set (CMAKE_MODULE_PATH "${OCCT_ROOT}/adm/cmake")
+ 
+ set (CMAKE_SUPPRESS_REGENERATION TRUE)
+ 
+@@ -37,7 +37,7 @@ macro (OCCT_INCLUDE_CMAKE_FILE BEING_INCLUDED_FILE)
+   if (BUILD_PATCH AND EXISTS "${BUILD_PATCH}/${BEING_INCLUDED_FILE}.cmake")
+     include (${BUILD_PATCH}/${BEING_INCLUDED_FILE}.cmake)
+   else()
+-    include (${CMAKE_SOURCE_DIR}/${BEING_INCLUDED_FILE}.cmake)
++    include (${OCCT_ROOT}/${BEING_INCLUDED_FILE}.cmake)
+   endif()
+ endmacro()
+ 
+@@ -301,7 +301,7 @@ OCCT_INCLUDE_3RDPARTY_PRODUCT (USE_GLX "adm/cmake/glx")
+ OCCT_INCLUDE_CMAKE_FILE ("adm/cmake/qt")
+ OCCT_INCLUDE_CMAKE_FILE ("adm/cmake/occt_macros")
+ 
+-#include (${CMAKE_SOURCE_DIR}/adm/cmake/3rdparty.cmake)
++#include (${OCCT_ROOT}/adm/cmake/3rdparty.cmake)
+ 
+ set (3RDPARTY_DLL_DEB_PATH "${3RDPARTY_DLL_PATH}")
+ 
+@@ -346,7 +346,7 @@ endif()
+   # collect all the headers to <binary dir>/inc/inspector folder
+   string(TIMESTAMP CURRENT_TIME "%H:%M:%S")
+   message (STATUS "\nInfo: \(${CURRENT_TIME}\) Start collecting all OCCT tool header files into ${CMAKE_BINARY_DIR}/inc/inspector ...")
+-  COLLECT_AND_INSTALL_OCCT_HEADER_FILES ("${CMAKE_BINARY_DIR}" "${BUILD_TOOL_TOOLKITS}" "${CMAKE_SOURCE_DIR}/tools" "${INSTALL_DIR_INCLUDE}/inspector")
++  COLLECT_AND_INSTALL_OCCT_HEADER_FILES ("${CMAKE_BINARY_DIR}" "${BUILD_TOOL_TOOLKITS}" "${OCCT_ROOT}/tools" "${INSTALL_DIR_INCLUDE}/inspector")
+ #endif()
+ 
+ # include <cmake binary folder>/inc
+diff --git a/tools/adm/cmake/occt_toolkit_prepare_tool.cmake b/tools/adm/cmake/occt_toolkit_prepare_tool.cmake
+index 86e6851f..918699d9 100644
+--- a/tools/adm/cmake/occt_toolkit_prepare_tool.cmake
++++ b/tools/adm/cmake/occt_toolkit_prepare_tool.cmake
+@@ -1,5 +1,5 @@
+ if ("${TARGET_FOLDER}" STREQUAL "")
+-  set (CMAKE_SOURCE_DIR "${CMAKE_SOURCE_DIR}/..")
++  set (CMAKE_SOURCE_DIR "${OCCT_ROOT}/..")
+ endif("${TARGET_FOLDER}" STREQUAL "")
+ 
+ OCCT_INCLUDE_CMAKE_FILE (adm/cmake/occt_toolkit_prepare_tool)

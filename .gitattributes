@@ -1,0 +1,15 @@
+# The repository keeps LF; checkouts are CRLF, except scripts that need LF.
+* text=auto eol=crlf
+*.sh text eol=lf
+*.py text eol=lf
+*.png binary
+*.jpg binary
+*.ttf binary
+*.otf binary
+*.bin binary
+*.glb binary
+*.ies -text
+*.jar binary
+# Compared byte for byte with what csg_schema writes, and applied by git: LF everywhere.
+schema/*.json text eol=lf
+*.patch text eol=lf

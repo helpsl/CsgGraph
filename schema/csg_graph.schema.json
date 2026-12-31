@@ -1,0 +1,2235 @@
+{
+  "$id": "csg_graph.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CSG Graph Schema",
+  "$comment": "Written by csg_schema from CsgGraph's own description (include/CsgGraph/Schema.hpp): edit that.",
+  "description": "Schema for the external JSON files containing Constructive Solid Geometry operations. Version 2 (Design.hpp): an optional 'parameters' block gives each name a default, any number, boolean or array may instead be a Luau expression string starting with '=', and an Instance may pass 'args'. Resolving such a graph yields a version-1 graph with literals only.",
+  "type": "object",
+  "properties": {
+    "library": {
+      "type": "object",
+      "description": "A dictionary of reusable operations that can be referenced via the 'Instance' operation type.",
+      "additionalProperties": {
+        "$ref": "#/definitions/operation"
+      }
+    },
+    "operation": {
+      "$ref": "#/definitions/operation"
+    },
+    "parameters": {
+      "type": "object",
+      "description": "Defaults for the names expressions read, so the graph evaluates on its own. A design's values (Design.hpp) and per-entity args override them.",
+      "additionalProperties": {
+        "type": [
+          "number",
+          "boolean",
+          "string",
+          "array"
+        ]
+      }
+    },
+    "deflection": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 3,
+      "items": {
+        "type": "number",
+        "minimum": 0
+      },
+      "description": "The graph's own tessellation, [linear, angular, shortest edge?] as a design's deflection: a host builds this graph at it instead of its design's (small hardware in a coarse design)."
+    }
+  },
+  "required": [
+    "operation"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "operation": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "MakeBox",
+            "MakeCylinder",
+            "MakeSphere",
+            "MakeCone",
+            "MakeWedge",
+            "MakeTorus",
+            "MakePipe",
+            "MakePolygonPrism",
+            "Cut",
+            "Fuse",
+            "Common",
+            "Fillet",
+            "Chamfer",
+            "Extrude",
+            "Revolve",
+            "Sweep",
+            "Profile",
+            "Loft",
+            "MakeShell",
+            "MakeOffset",
+            "Mirror",
+            "LinearPattern",
+            "CircularPattern",
+            "ClearTags",
+            "Instance"
+          ]
+        },
+        "transform": {
+          "type": "object",
+          "properties": {
+            "translation": {
+              "type": [
+                "array",
+                "string"
+              ],
+              "pattern": "^=",
+              "items": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "rotation": {
+              "type": "object",
+              "properties": {
+                "axis": {
+                  "type": [
+                    "array",
+                    "string"
+                  ],
+                  "pattern": "^=",
+                  "items": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "pattern": "^="
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "angleDegrees": {
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "pattern": "^="
+                }
+              },
+              "additionalProperties": false
+            },
+            "scale": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "pattern": "^=",
+              "exclusiveMinimum": 0,
+              "description": "Uniform, about the operation's origin, applied first."
+            }
+          },
+          "additionalProperties": false
+        },
+        "faceTags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Maps intrinsic face names or existing face tags to new face tags; 'Generated' names the faces the operation makes."
+        },
+        "edgeTags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Maps intrinsic edge names or existing edge tags to new edge tags; 'Generated' names the edges the operation makes."
+        },
+        "intersectionEdgeTags": {
+          "type": [
+            "array",
+            "string"
+          ],
+          "pattern": "^=",
+          "items": {
+            "type": "object",
+            "properties": {
+              "touchingFaceTag": {
+                "type": "string"
+              },
+              "assignEdgeTag": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "touchingFaceTag",
+              "assignEdgeTag"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "intersectionFaceTags": {
+          "type": [
+            "array",
+            "string"
+          ],
+          "pattern": "^=",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sourceFaceTag": {
+                "type": "string"
+              },
+              "assignFaceTag": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "sourceFaceTag",
+              "assignFaceTag"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "MakeBox"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "dx",
+              "dy",
+              "dz"
+            ],
+            "properties": {
+              "dx": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "dy": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "dz": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "faceTags": {
+                "properties": {
+                  "Top": {
+                    "type": "string"
+                  },
+                  "Bottom": {
+                    "type": "string"
+                  },
+                  "Left": {
+                    "type": "string"
+                  },
+                  "Right": {
+                    "type": "string"
+                  },
+                  "Front": {
+                    "type": "string"
+                  },
+                  "Back": {
+                    "type": "string"
+                  }
+                }
+              },
+              "edgeTags": {
+                "properties": {
+                  "Top_Front": {
+                    "type": "string"
+                  },
+                  "Top_Back": {
+                    "type": "string"
+                  },
+                  "Top_Left": {
+                    "type": "string"
+                  },
+                  "Top_Right": {
+                    "type": "string"
+                  },
+                  "Bottom_Front": {
+                    "type": "string"
+                  },
+                  "Bottom_Back": {
+                    "type": "string"
+                  },
+                  "Bottom_Left": {
+                    "type": "string"
+                  },
+                  "Bottom_Right": {
+                    "type": "string"
+                  },
+                  "Front_Left": {
+                    "type": "string"
+                  },
+                  "Front_Right": {
+                    "type": "string"
+                  },
+                  "Back_Left": {
+                    "type": "string"
+                  },
+                  "Back_Right": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "dx",
+                "dy",
+                "dz"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "MakeCylinder"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "radius",
+              "height"
+            ],
+            "properties": {
+              "radius": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "height": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "faceTags": {
+                "properties": {
+                  "Lateral": {
+                    "type": "string"
+                  },
+                  "TopCap": {
+                    "type": "string"
+                  },
+                  "BottomCap": {
+                    "type": "string"
+                  }
+                }
+              },
+              "edgeTags": {
+                "properties": {
+                  "TopCap_Edge": {
+                    "type": "string"
+                  },
+                  "BottomCap_Edge": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "radius",
+                "height"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "MakeSphere"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "radius"
+            ],
+            "properties": {
+              "radius": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "faceTags": {
+                "properties": {
+                  "Surface": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "radius"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "MakeCone"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "bottomRadius",
+              "topRadius",
+              "height"
+            ],
+            "properties": {
+              "bottomRadius": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "topRadius": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "height": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "faceTags": {
+                "properties": {
+                  "Lateral": {
+                    "type": "string"
+                  },
+                  "TopCap": {
+                    "type": "string"
+                  },
+                  "BottomCap": {
+                    "type": "string"
+                  }
+                }
+              },
+              "edgeTags": {
+                "properties": {
+                  "TopCap_Edge": {
+                    "type": "string"
+                  },
+                  "BottomCap_Edge": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "bottomRadius",
+                "topRadius",
+                "height"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "MakeWedge"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "dx",
+              "dy",
+              "dz",
+              "xmin",
+              "xmax",
+              "zmin",
+              "zmax"
+            ],
+            "properties": {
+              "dx": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "dy": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "dz": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "xmin": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "xmax": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "zmin": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "zmax": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "dx",
+                "dy",
+                "dz",
+                "xmin",
+                "xmax",
+                "zmin",
+                "zmax"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "MakeTorus"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "majorRadius",
+              "minorRadius"
+            ],
+            "properties": {
+              "majorRadius": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "minorRadius": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "faceTags": {
+                "properties": {
+                  "Surface": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "majorRadius",
+                "minorRadius"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "MakePipe"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "pathPoints",
+              "radius"
+            ],
+            "properties": {
+              "pathPoints": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": [
+                    "array",
+                    "string"
+                  ],
+                  "pattern": "^=",
+                  "items": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "pattern": "^="
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "minItems": 2
+              },
+              "radius": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "pathType": {
+                "type": "string",
+                "enum": [
+                  "Linear",
+                  "Polyline",
+                  "Spline"
+                ],
+                "default": "Linear",
+                "description": "Straight segments between the points (Linear, or its other name Polyline), or a spline through them."
+              },
+              "faceTags": {
+                "properties": {
+                  "Lateral": {
+                    "type": "string"
+                  },
+                  "StartCap": {
+                    "type": "string"
+                  },
+                  "EndCap": {
+                    "type": "string"
+                  }
+                }
+              },
+              "edgeTags": {
+                "properties": {
+                  "StartCap_Edge": {
+                    "type": "string"
+                  },
+                  "EndCap_Edge": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "pathPoints",
+                "radius",
+                "pathType"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "MakePolygonPrism"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "points",
+              "height"
+            ],
+            "properties": {
+              "points": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": [
+                    "array",
+                    "string"
+                  ],
+                  "pattern": "^=",
+                  "items": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "pattern": "^="
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 3
+              },
+              "height": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "points",
+                "height"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "Cut"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "objects",
+              "tools"
+            ],
+            "properties": {
+              "objects": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "$ref": "#/definitions/operation"
+                },
+                "minItems": 1
+              },
+              "tools": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "$ref": "#/definitions/operation"
+                },
+                "minItems": 1
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "objects",
+                "tools"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "Fuse"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "shapes"
+            ],
+            "properties": {
+              "shapes": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "$ref": "#/definitions/operation"
+                },
+                "minItems": 1
+              },
+              "separate": {
+                "type": [
+                  "boolean",
+                  "string"
+                ],
+                "pattern": "^=",
+                "default": false,
+                "description": "The shapes are meant to stay separate solids (a joint's bolts drawn apart): no warning that one does not touch the rest."
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "shapes",
+                "separate"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "Common"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "shapes"
+            ],
+            "properties": {
+              "shapes": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "$ref": "#/definitions/operation"
+                },
+                "minItems": 1
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "shapes"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "Fillet"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "radius",
+              "shape"
+            ],
+            "anyOf": [
+              {
+                "required": [
+                  "targetEdges"
+                ]
+              },
+              {
+                "required": [
+                  "allEdges"
+                ]
+              },
+              {
+                "required": [
+                  "edgesOfFaces"
+                ]
+              },
+              {
+                "required": [
+                  "edgesBetween"
+                ]
+              },
+              {
+                "required": [
+                  "edgesParallelTo"
+                ]
+              }
+            ],
+            "properties": {
+              "radius": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "shape": {
+                "$ref": "#/definitions/operation"
+              },
+              "targetEdges": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              },
+              "allEdges": {
+                "type": [
+                  "boolean",
+                  "string"
+                ],
+                "pattern": "^=",
+                "default": false,
+                "description": "Every edge of the shape (seams of closed surfaces excepted)."
+              },
+              "edgesOfFaces": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "description": "Edges bounding faces with these tags."
+              },
+              "edgesBetween": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "Edges shared by a face of the first tag and a face of the second."
+              },
+              "edgesParallelTo": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "pattern": "^="
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Straight edges along this direction."
+              },
+              "parallelToleranceDegrees": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^=",
+                "default": 5.0
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "radius",
+                "shape",
+                "targetEdges",
+                "allEdges",
+                "edgesOfFaces",
+                "edgesBetween",
+                "edgesParallelTo",
+                "parallelToleranceDegrees"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "Chamfer"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "distance",
+              "shape"
+            ],
+            "anyOf": [
+              {
+                "required": [
+                  "targetEdges"
+                ]
+              },
+              {
+                "required": [
+                  "allEdges"
+                ]
+              },
+              {
+                "required": [
+                  "edgesOfFaces"
+                ]
+              },
+              {
+                "required": [
+                  "edgesBetween"
+                ]
+              },
+              {
+                "required": [
+                  "edgesParallelTo"
+                ]
+              }
+            ],
+            "properties": {
+              "distance": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "shape": {
+                "$ref": "#/definitions/operation"
+              },
+              "targetEdges": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              },
+              "allEdges": {
+                "type": [
+                  "boolean",
+                  "string"
+                ],
+                "pattern": "^=",
+                "default": false,
+                "description": "Every edge of the shape (seams of closed surfaces excepted)."
+              },
+              "edgesOfFaces": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "description": "Edges bounding faces with these tags."
+              },
+              "edgesBetween": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "Edges shared by a face of the first tag and a face of the second."
+              },
+              "edgesParallelTo": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "pattern": "^="
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Straight edges along this direction."
+              },
+              "parallelToleranceDegrees": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^=",
+                "default": 5.0
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "distance",
+                "shape",
+                "targetEdges",
+                "allEdges",
+                "edgesOfFaces",
+                "edgesBetween",
+                "edgesParallelTo",
+                "parallelToleranceDegrees"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "Extrude"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "profile",
+              "height"
+            ],
+            "properties": {
+              "profile": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": [
+                    "array",
+                    "string"
+                  ],
+                  "pattern": "^=",
+                  "items": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "pattern": "^="
+                  },
+                  "minItems": 2,
+                  "maxItems": 3
+                },
+                "minItems": 3,
+                "description": "A closed 2-D outline in its own sketch plane: rows of [x, y] or [x, y, r] (all rows the same width), where r rounds the corner at that vertex. With 'smooth', a periodic spline passes through the points instead."
+              },
+              "height": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "smooth": {
+                "type": [
+                  "boolean",
+                  "string"
+                ],
+                "pattern": "^=",
+                "default": false
+              },
+              "curves": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "from",
+                    "to"
+                  ],
+                  "properties": {
+                    "from": {
+                      "type": "integer"
+                    },
+                    "to": {
+                      "type": "integer"
+                    },
+                    "startTangent": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "endTangent": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  }
+                }
+              },
+              "faceTags": {
+                "properties": {
+                  "Top": {
+                    "type": "string"
+                  },
+                  "Bottom": {
+                    "type": "string"
+                  },
+                  "Side": {
+                    "type": "string"
+                  }
+                }
+              },
+              "edgeTags": {
+                "properties": {
+                  "Top_Edge": {
+                    "type": "string"
+                  },
+                  "Bottom_Edge": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "profile",
+                "height",
+                "smooth",
+                "curves"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "Revolve"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "profile"
+            ],
+            "properties": {
+              "profile": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": [
+                    "array",
+                    "string"
+                  ],
+                  "pattern": "^=",
+                  "items": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "pattern": "^="
+                  },
+                  "minItems": 2,
+                  "maxItems": 3
+                },
+                "minItems": 3,
+                "description": "A closed 2-D outline in its own sketch plane: rows of [x, y] or [x, y, r] (all rows the same width), where r rounds the corner at that vertex. With 'smooth', a periodic spline passes through the points instead."
+              },
+              "angleDegrees": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^=",
+                "default": 360.0,
+                "description": "The profile's x is the radius (>= 0) and y the height; it turns about Z."
+              },
+              "smooth": {
+                "type": [
+                  "boolean",
+                  "string"
+                ],
+                "pattern": "^=",
+                "default": false
+              },
+              "curves": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "from",
+                    "to"
+                  ],
+                  "properties": {
+                    "from": {
+                      "type": "integer"
+                    },
+                    "to": {
+                      "type": "integer"
+                    },
+                    "startTangent": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "endTangent": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  }
+                }
+              },
+              "faceTags": {
+                "properties": {
+                  "Surface": {
+                    "type": "string"
+                  },
+                  "Start": {
+                    "type": "string"
+                  },
+                  "End": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "profile",
+                "angleDegrees",
+                "smooth",
+                "curves"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "Sweep"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "pathPoints"
+            ],
+            "oneOf": [
+              {
+                "required": [
+                  "profile"
+                ]
+              },
+              {
+                "required": [
+                  "radius"
+                ]
+              }
+            ],
+            "properties": {
+              "pathPoints": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": [
+                    "array",
+                    "string"
+                  ],
+                  "pattern": "^=",
+                  "items": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "pattern": "^="
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "minItems": 2
+              },
+              "profile": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": [
+                    "array",
+                    "string"
+                  ],
+                  "pattern": "^=",
+                  "items": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "pattern": "^="
+                  },
+                  "minItems": 2,
+                  "maxItems": 3
+                },
+                "minItems": 3,
+                "description": "A closed 2-D outline in its own sketch plane: rows of [x, y] or [x, y, r] (all rows the same width), where r rounds the corner at that vertex. With 'smooth', a periodic spline passes through the points instead."
+              },
+              "radius": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^=",
+                "exclusiveMinimum": 0.0,
+                "description": "An exact circle as the profile, instead of 'profile': it meshes with far fewer triangles than a smooth profile through points."
+              },
+              "pathType": {
+                "type": "string",
+                "enum": [
+                  "Linear",
+                  "Polyline",
+                  "Spline"
+                ],
+                "default": "Linear",
+                "description": "Straight segments between the points (Linear, or its other name Polyline), or a spline through them."
+              },
+              "interpolate": {
+                "type": [
+                  "boolean",
+                  "string"
+                ],
+                "pattern": "^=",
+                "default": false
+              },
+              "trihedron": {
+                "type": "string",
+                "enum": [
+                  "CorrectedFrenet",
+                  "Discrete"
+                ],
+                "default": "CorrectedFrenet"
+              },
+              "corners": {
+                "type": "string",
+                "enum": [
+                  "Right",
+                  "Round"
+                ]
+              },
+              "bendRadius": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^=",
+                "default": 0.0
+              },
+              "smooth": {
+                "type": [
+                  "boolean",
+                  "string"
+                ],
+                "pattern": "^=",
+                "default": false
+              },
+              "curves": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "from",
+                    "to"
+                  ],
+                  "properties": {
+                    "from": {
+                      "type": "integer"
+                    },
+                    "to": {
+                      "type": "integer"
+                    },
+                    "startTangent": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "endTangent": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  }
+                }
+              },
+              "faceTags": {
+                "properties": {
+                  "Lateral": {
+                    "type": "string"
+                  },
+                  "StartCap": {
+                    "type": "string"
+                  },
+                  "EndCap": {
+                    "type": "string"
+                  }
+                }
+              },
+              "edgeTags": {
+                "properties": {
+                  "StartCap_Edge": {
+                    "type": "string"
+                  },
+                  "EndCap_Edge": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "pathPoints",
+                "profile",
+                "radius",
+                "pathType",
+                "interpolate",
+                "trihedron",
+                "corners",
+                "bendRadius",
+                "smooth",
+                "curves"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "Profile"
+              }
+            }
+          },
+          "then": {
+            "description": "A section of a Loft (and only that).",
+            "required": [
+              "profile"
+            ],
+            "properties": {
+              "profile": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": [
+                    "array",
+                    "string"
+                  ],
+                  "pattern": "^=",
+                  "items": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "pattern": "^="
+                  },
+                  "minItems": 2,
+                  "maxItems": 3
+                },
+                "minItems": 3,
+                "description": "A closed 2-D outline in its own sketch plane: rows of [x, y] or [x, y, r] (all rows the same width), where r rounds the corner at that vertex. With 'smooth', a periodic spline passes through the points instead."
+              },
+              "smooth": {
+                "type": [
+                  "boolean",
+                  "string"
+                ],
+                "pattern": "^=",
+                "default": false
+              },
+              "curves": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "from",
+                    "to"
+                  ],
+                  "properties": {
+                    "from": {
+                      "type": "integer"
+                    },
+                    "to": {
+                      "type": "integer"
+                    },
+                    "startTangent": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "endTangent": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  }
+                }
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "profile",
+                "smooth",
+                "curves"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "Loft"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "shapes"
+            ],
+            "properties": {
+              "shapes": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "$ref": "#/definitions/operation"
+                },
+                "minItems": 2,
+                "description": "Profile sections, placed by their transforms."
+              },
+              "ruled": {
+                "type": [
+                  "boolean",
+                  "string"
+                ],
+                "pattern": "^=",
+                "default": false
+              },
+              "faceTags": {
+                "properties": {
+                  "Lateral": {
+                    "type": "string"
+                  },
+                  "Bottom": {
+                    "type": "string"
+                  },
+                  "Top": {
+                    "type": "string"
+                  }
+                }
+              },
+              "edgeTags": {
+                "properties": {
+                  "Bottom_Edge": {
+                    "type": "string"
+                  },
+                  "Top_Edge": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "shapes",
+                "ruled"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "MakeShell"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "thickness",
+              "facesToRemove",
+              "shape"
+            ],
+            "properties": {
+              "thickness": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "facesToRemove": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              },
+              "shape": {
+                "$ref": "#/definitions/operation"
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "thickness",
+                "facesToRemove",
+                "shape"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "MakeOffset"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "offsetDistance",
+              "shape"
+            ],
+            "properties": {
+              "offsetDistance": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "shape": {
+                "$ref": "#/definitions/operation"
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "offsetDistance",
+                "shape"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "Mirror"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "planeOrigin",
+              "planeNormal",
+              "shape"
+            ],
+            "properties": {
+              "planeOrigin": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "pattern": "^="
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "planeNormal": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "pattern": "^="
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "shape": {
+                "$ref": "#/definitions/operation"
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "planeOrigin",
+                "planeNormal",
+                "shape"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "LinearPattern"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "count",
+              "stepOffset",
+              "shape"
+            ],
+            "properties": {
+              "count": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "pattern": "^=",
+                "minimum": 1.0
+              },
+              "stepOffset": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "pattern": "^="
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "shape": {
+                "$ref": "#/definitions/operation"
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "count",
+                "stepOffset",
+                "shape"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "CircularPattern"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "count",
+              "axisOrigin",
+              "axisDirection",
+              "angleDegrees",
+              "shape"
+            ],
+            "properties": {
+              "count": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "pattern": "^=",
+                "minimum": 1.0
+              },
+              "axisOrigin": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "pattern": "^="
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "axisDirection": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "pattern": "^="
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "angleDegrees": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "pattern": "^="
+              },
+              "shape": {
+                "$ref": "#/definitions/operation"
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "count",
+                "axisOrigin",
+                "axisDirection",
+                "angleDegrees",
+                "shape"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "ClearTags"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "mode",
+              "shape"
+            ],
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "keep",
+                  "remove"
+                ]
+              },
+              "shape": {
+                "$ref": "#/definitions/operation"
+              },
+              "targetFaceTags": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "targetEdgeTags": {
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "pattern": "^=",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "mode",
+                "shape",
+                "targetFaceTags",
+                "targetEdgeTags"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "Instance"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "ref"
+            ],
+            "properties": {
+              "ref": {
+                "type": "string",
+                "description": "A key in the graph's library."
+              },
+              "args": {
+                "type": "object",
+                "description": "Names for the referenced library entry's expressions; each distinct set resolves to an entry of its own."
+              }
+            },
+            "propertyNames": {
+              "enum": [
+                "type",
+                "transform",
+                "faceTags",
+                "edgeTags",
+                "intersectionEdgeTags",
+                "intersectionFaceTags",
+                "ref",
+                "args"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "library": {
+    "bolt_hole": {
+      "type": "Fuse",
+      "shapes": [
+        {
+          "type": "MakeCylinder",
+          "radius": 4.5,
+          "height": 20,
+          "faceTags": {"Lateral": "bolt"},
+          "transform": {"translation": [0, 0, -4]}
+        },
+        {
+          "type": "MakeCylinder",
+          "radius": 8,
+          "height": 10,
+          "faceTags": {"Lateral": "bolt"},
+          "transform": {"translation": [0, 0, 8]}
+        }
+      ]
+    }
+  },
+  "operation": {
+    "type": "Cut",
+    "objects": [
+      {
+        "type": "Fillet",
+        "radius": 4,
+        "edgesBetween": ["deck", "upright"],
+        "shape": {
+          "type": "Fuse",
+          "shapes": [
+            {
+              "type": "Extrude",
+              "height": 12,
+              "profile": [[-65, -40, 14], [65, -40, 14], [65, 40, 14], [-65, 40, 14]],
+              "faceTags": {"Top": "deck"}
+            },
+            {
+              "type": "Revolve",
+              "profile": [[0, 0, 0], [30, 0, 0], [30, 52, 3], [0, 52, 0]],
+              "faceTags": {"Surface": "upright"}
+            }
+          ]
+        }
+      },
+      {
+        "type": "Extrude",
+        "height": 8,
+        "profile": [[-56, 6], [56, 6], [56, 16], [28, 42], [-28, 42], [-56, 16]],
+        "transform": {"translation": [0, 4, 0], "rotation": {"axis": [1, 0, 0], "angleDegrees": 90}}
+      }
+    ],
+    "tools": [
+      {
+        "type": "MakeCylinder",
+        "radius": 16,
+        "height": 60,
+        "faceTags": {"Lateral": "bore"},
+        "transform": {"translation": [0, 0, -4]}
+      },
+      {
+        "type": "MakeCylinder",
+        "radius": 21,
+        "height": 20,
+        "faceTags": {"Lateral": "bore"},
+        "transform": {"translation": [0, 0, 38]}
+      },
+      {"type": "Instance", "ref": "bolt_hole", "transform": {"translation": [-50, -26, 0]}},
+      {"type": "Instance", "ref": "bolt_hole", "transform": {"translation": [50, -26, 0]}},
+      {"type": "Instance", "ref": "bolt_hole", "transform": {"translation": [-50, 26, 0]}},
+      {"type": "Instance", "ref": "bolt_hole", "transform": {"translation": [50, 26, 0]}}
+    ]
+  }
+}
