@@ -4,6 +4,7 @@
 #include "TestHarness.hpp"
 
 #include <CsgGraph/Document.hpp>
+#include <CsgGraph/Hash.hpp>
 #include <CsgGraph/Schema.hpp>
 
 #include <nlohmann/json.hpp>
@@ -69,6 +70,16 @@ void testValidation() {
               "'pathType' is one of: Linear, Polyline, Spline"));
     CHECK(Has(Errors(R"({"type": "Mirror", "planeOrigin": [0,0,0,0], "planeNormal": [1,0,0],
                          "shape": {"type": "MakeSphere", "radius": 1}})"), "'planeOrigin' takes at most 3 entries, has 4"));
+    CHECK(Has(Errors(R"({"type": "MakeSphere", "radius": "1"})"), "'radius' must be a number"));
+    // formulas are for whatever writes the graph
+    const auto formula = Errors(R"({"type": "MakeBox", "dx": 1, "dy": 1, "dz": 1, "transform": {"translation": [0, "=A * 2", 0]}})");
+    CHECK(formula.size() == 1 && Has(formula, "/operation/transform/translation/1: '=A * 2' is a formula"));
+}
+
+void testHash() {
+    CHECK(csg::Sha256Hex("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    CHECK(csg::Sha256Hex("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+    CHECK(csg::CanonicalJson(R"({"b": 14.0, "a": [1, 2.5]})") == R"({"a":[1,2.5],"b":14})");
 }
 
 } // namespace
@@ -77,5 +88,6 @@ int main() {
     testFile();
     testTable();
     testValidation();
+    testHash();
     return Finish("CsgGraphSchemaTest");
 }

@@ -7,7 +7,7 @@ project(CsgGraph VERSION 0.1.0 LANGUAGES CXX)
 
 option(CSGGRAPH_BUILD_TESTS "Build CsgGraph's tests" ${PROJECT_IS_TOP_LEVEL})
 option(CSGGRAPH_BUILD_EXAMPLES "Build CsgGraph's examples" ${PROJECT_IS_TOP_LEVEL})
-option(CSGGRAPH_BUILD_TOOLS "Build csg_design" ${PROJECT_IS_TOP_LEVEL})
+option(CSGGRAPH_BUILD_TOOLS "Build CsgGraph's tools" ${PROJECT_IS_TOP_LEVEL})
 option(CSGGRAPH_USE_SYSTEM_DEPS "Use installed OpenCASCADE and nlohmann_json instead of fetching them" OFF)
 
 if(PROJECT_IS_TOP_LEVEL)
@@ -47,17 +47,13 @@ if(NOT TARGET nlohmann_json::nlohmann_json)
     endif()
 endif()
 
-if(NOT TARGET Luau.VM)
-    find_package(luau REQUIRED)
-endif()
-
-# Expressions and design modules (Design.hpp), and what a graph can hold (Schema.hpp): Luau and nlohmann, no OpenCASCADE,
-# so tools that only resolve or check a design need no CAD kernel.
-add_library(CsgGraphDesign STATIC src/Design.cpp src/Pieces.cpp src/Schema.cpp)
-add_library(CsgGraph::Design ALIAS CsgGraphDesign)
-target_compile_features(CsgGraphDesign PUBLIC cxx_std_20)
-target_include_directories(CsgGraphDesign PUBLIC ${CMAKE_CURRENT_LIST_DIR}/include)
-target_link_libraries(CsgGraphDesign PRIVATE nlohmann_json::nlohmann_json Luau.VM Luau.Compiler)
+# What a graph can hold (Schema.hpp), its name (Hash.hpp) and its pieces to collide with (Pieces.hpp): no OpenCASCADE,
+# so tools that only check or write graphs need no CAD kernel.
+add_library(CsgGraphCore STATIC src/Hash.cpp src/Pieces.cpp src/Schema.cpp)
+add_library(CsgGraph::Core ALIAS CsgGraphCore)
+target_compile_features(CsgGraphCore PUBLIC cxx_std_20)
+target_include_directories(CsgGraphCore PUBLIC ${CMAKE_CURRENT_LIST_DIR}/include)
+target_link_libraries(CsgGraphCore PRIVATE nlohmann_json::nlohmann_json)
 
 add_library(CsgGraph STATIC
     src/Document.cpp
@@ -76,7 +72,7 @@ target_include_directories(CsgGraph PUBLIC ${CMAKE_CURRENT_LIST_DIR}/include)
 
 # OpenCASCADE and nlohmann are PRIVATE on purpose: nothing under include/ names
 # either, so linking CsgGraph does not drag CAD types into the host.
-target_link_libraries(CsgGraph PUBLIC CsgGraphDesign PRIVATE nlohmann_json::nlohmann_json ${CSGGRAPH_OCCT_TOOLKITS})
+target_link_libraries(CsgGraph PUBLIC CsgGraphCore PRIVATE nlohmann_json::nlohmann_json ${CSGGRAPH_OCCT_TOOLKITS})
 if(OpenCASCADE_INCLUDE_DIR)
     target_include_directories(CsgGraph SYSTEM PRIVATE ${OpenCASCADE_INCLUDE_DIR})
 elseif(NOT CSGGRAPH_USE_SYSTEM_DEPS)

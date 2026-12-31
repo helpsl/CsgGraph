@@ -3,7 +3,6 @@
 
 #include "TestHarness.hpp"
 
-#include <CsgGraph/Design.hpp>
 #include <CsgGraph/SceneAdapter.hpp>
 
 #include <filesystem>
@@ -23,7 +22,6 @@ struct HostNode {
   std::string name;
   std::string graph;
   std::vector<HostNode> children;
-  std::string args = "{}"; // overrides of the graph's parameters
 };
 
 class HostAdapter final : public csg::SceneAdapter {
@@ -41,7 +39,6 @@ public:
   }
 
   std::filesystem::path graphPath(csg::NodeHandle node) override { return get(node).graph; }
-  std::string graphArgs(csg::NodeHandle node) override { return get(node).args; }
 
   void attachModel(csg::NodeHandle node, const csg::EvalResult& result) override {
     models.push_back({result.mesh.triangleCount()});
@@ -104,46 +101,7 @@ void testBakeScene(const std::filesystem::path& tempDir) {
 
 } // namespace
 
-// With a design, graphs resolve against it and the node's args: nodes whose
-// resolved graphs are alike share one evaluation, whatever file they name.
-void testBakeWithDesign(const std::filesystem::path& tempDir) {
-  const std::filesystem::path dir = tempDir / "csggraph_bake_design";
-  std::error_code ec;
-  std::filesystem::remove_all(dir, ec);
-  std::filesystem::create_directories(dir);
-  std::ofstream(dir / "slab.geom.json")
-      << R"({"parameters": {"W": 1}, "operation": {"type": "MakeBox", "dx": "=W", "dy": "=DEPTH", "dz": 1}})";
-  std::ofstream(dir / "slab_copy.geom.json")
-      << R"({"parameters": {"W": 1}, "operation": {"type": "MakeBox", "dx": "=W", "dy": "=DEPTH", "dz": 1}})";
-
-  HostNode root{"root", "", {}};
-  root.children.push_back({"a", "slab.geom.json", {}});
-  root.children.push_back({"b", "slab.geom.json", {}, R"({"W": 4})"});
-  root.children.push_back({"c", "slab_copy.geom.json", {}}); // the same graph as a's once resolved
-  root.children.push_back({"d", "slab.geom.json", {}, R"({"W": "=1"})"}); // args are literal values
-
-  auto design = csg::Design::Create();
-  std::string error;
-  CHECK(design->loadModuleSource("local D = {} function D.DEPTH(v) return v.HALF * 2 end return D", "d.luau", error));
-  design->setParams(R"({"HALF": 1.5})", error);
-
-  HostAdapter adapter(root);
-  csg::BakeOptions options;
-  options.baseDirectory = dir;
-  options.quality = csg::TessellationQuality::Preview();
-  options.design = design.get();
-  const csg::BakeSummary summary = csg::BakeScene(adapter, options);
-  CHECK(summary.nodesWithGraphs == 4);
-  CHECK(summary.graphsEvaluated == 2); // a and c share, b differs; d does not resolve, so is not evaluated
-  CHECK(summary.succeeded == 3);
-  CHECK(summary.failed == 1);
-  CHECK(adapter.errors.count("d") == 1);
-  CHECK(adapter.attached == std::vector<std::string>({"a", "b", "c"}));
-  std::filesystem::remove_all(dir, ec);
-}
-
 int main() {
   testBakeScene(std::filesystem::temp_directory_path());
-  testBakeWithDesign(std::filesystem::temp_directory_path());
   return Finish("CsgGraphSceneAdapterTest");
 }

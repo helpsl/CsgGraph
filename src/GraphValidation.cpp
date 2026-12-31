@@ -49,6 +49,18 @@ void CheckKeys(const json& object, const std::vector<std::string>& allowed, cons
         if (std::find(allowed.begin(), allowed.end(), key) == allowed.end())
             errors.push_back(std::format("{}: unknown property '{}'", pointer, key));
 }
+
+// Formulas ("=WIDTH / 2") are for whatever writes a graph: said once each, and nothing else about them.
+void CheckFormulas(const json& value, const std::string& pointer, std::vector<std::string>& errors) {
+    if (value.is_string()) {
+        if (value.get_ref<const std::string&>().starts_with('='))
+            errors.push_back(std::format("{}: '{}' is a formula: a graph holds values, so work it out first", pointer,
+                                         value.get_ref<const std::string&>()));
+    } else if (value.is_structured()) {
+        for (const auto& [key, child] : value.items())
+            CheckFormulas(child, pointer + "/" + key, errors);
+    }
+}
 } // namespace
 
 const std::vector<std::string>& IntrinsicFaceTags(const std::string& type) {
@@ -109,7 +121,6 @@ std::vector<std::string> ValidateGraph(const json& document) {
         if (node.contains("transform")) {
             CheckKeys(node["transform"], {"translation", "rotation", "scale"}, pointer + "/transform", errors);
             if (node["transform"].is_object() && node["transform"].contains("scale") &&
-                !node["transform"]["scale"].is_string() &&
                 !(node["transform"]["scale"].is_number() && node["transform"]["scale"].get<double>() > 0.0))
                 errors.push_back(std::format("{}/transform/scale: a uniform scale, a positive number", pointer));
             if (node["transform"].is_object() && node["transform"].contains("rotation"))
@@ -152,6 +163,15 @@ std::vector<std::string> ValidateGraph(const json& document) {
                         choices += (choices.empty() ? "" : ", ") + c;
                     errors.push_back(std::format("{}: '{}' is one of: {}", pointer, p.name, choices));
                 }
+                break;
+            case PropertyKind::Number:
+            case PropertyKind::Integer:
+                if (!value->is_number())
+                    errors.push_back(std::format("{}: '{}' must be a number", pointer, p.name));
+                break;
+            case PropertyKind::Bool:
+                if (!value->is_boolean())
+                    errors.push_back(std::format("{}: '{}' must be true or false", pointer, p.name));
                 break;
             default:
                 break;
@@ -232,7 +252,7 @@ std::vector<std::string> ValidateGraph(const json& document) {
     for (const auto& [key, value] : document.items())
         if (key != "library" && key != "operation" && key != "deflection")
             errors.push_back(std::format("graph: unknown top-level property '{}'", key));
-    // the graph's own tessellation (a host builds it at this, not its design's)
+    // the graph's own tessellation (a host builds it at this, not at its own)
     if (document.contains("deflection")) {
         const json& d = document["deflection"];
         bool ok = d.is_array() && (d.size() == 2 || d.size() == 3);
@@ -242,6 +262,10 @@ std::vector<std::string> ValidateGraph(const json& document) {
         if (!ok || d[0].get<double>() <= 0.0 || d[1].get<double>() <= 0.0)
             errors.emplace_back("/deflection: [linear, angular, shortest edge?], positive numbers");
     }
+
+    CheckFormulas(document, "", errors);
+    if (!errors.empty())
+        return errors;
 
     std::vector<std::string> stack;
     if (document["operation"].is_object() && document["operation"].value("type", "") == "Profile")

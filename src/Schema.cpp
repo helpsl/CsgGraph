@@ -136,18 +136,12 @@ std::vector<Operation> MakeOperations() {
                         {.name = "targetFaceTags", .kind = K::Texts},
                         {.name = "targetEdgeTags", .kind = K::Texts}}},
         {.name = "Instance",
-         .properties = {{.name = "ref", .kind = K::Text, .required = true, .description = "A key in the graph's library."},
-                        {.name = "args", .kind = K::Args,
-                         .description = "Names for the referenced library entry's expressions; each distinct set resolves "
-                                        "to an entry of its own."}}},
+         .properties = {{.name = "ref", .kind = K::Text, .required = true, .description = "A key in the graph's library."}}},
     };
 }
 
-// A value may instead be a Luau expression, "=...".
-json OrExpression(const char* type) { return {{"type", {type, "string"}}, {"pattern", "^="}}; }
-
 json List(json items, int least, int most) {
-    json out = OrExpression("array");
+    json out = {{"type", "array"}};
     out["items"] = std::move(items);
     if (least > 0) out["minItems"] = least;
     if (most > 0) out["maxItems"] = most;
@@ -155,12 +149,12 @@ json List(json items, int least, int most) {
 }
 
 json KindSchema(const Property& p) {
-    const json number = OrExpression("number"), text = {{"type", "string"}};
+    const json number = {{"type", "number"}}, text = {{"type", "string"}};
     const json operation = {{"$ref", "#/definitions/operation"}};
     switch (p.kind) {
     case K::Number: return number;
-    case K::Integer: return OrExpression("integer");
-    case K::Bool: return OrExpression("boolean");
+    case K::Integer: return {{"type", "integer"}};
+    case K::Bool: return {{"type", "boolean"}};
     case K::Text: return p.choices.empty() ? text : json{{"type", "string"}, {"enum", p.choices}};
     case K::Numbers: return List(number, p.minCount, p.maxCount);
     case K::Rows: return List(List(number, p.minWidth, p.maxWidth), p.minCount, p.maxCount);
@@ -181,7 +175,7 @@ json KindSchema(const Property& p) {
                   {"rotation", {{"type", "object"},
                                 {"properties", {{"axis", List(number, 3, 3)}, {"angleDegrees", number}}},
                                 {"additionalProperties", false}}},
-                  {"scale", {{"type", {"number", "string"}}, {"pattern", "^="}, {"exclusiveMinimum", 0},
+                  {"scale", {{"type", "number"}, {"exclusiveMinimum", 0},
                              {"description", "Uniform, about the operation's origin, applied first."}}}}},
                 {"additionalProperties", false}};
     case K::TagMap: return {{"type", "object"}, {"additionalProperties", text}};
@@ -191,7 +185,6 @@ json KindSchema(const Property& p) {
         return List({{"type", "object"}, {"properties", fields}, {"required", p.choices}, {"additionalProperties", false}},
                     p.minCount, p.maxCount);
     }
-    case K::Args: return {{"type", "object"}};
     }
     return json::object();
 }
@@ -271,25 +264,18 @@ std::string SchemaJson() {
         {"title", "CSG Graph Schema"},
         {"$comment", "Written by csg_schema from CsgGraph's own description (include/CsgGraph/Schema.hpp): edit that."},
         {"description",
-         "Schema for the external JSON files containing Constructive Solid Geometry operations. Version 2 (Design.hpp): an "
-         "optional 'parameters' block gives each name a default, any number, boolean or array may instead be a Luau "
-         "expression string starting with '=', and an Instance may pass 'args'. Resolving such a graph yields a version-1 "
-         "graph with literals only."},
+         "A part as a graph of solid-modelling operations: 'operation' and what is nested in it, with a 'library' of shapes "
+         "to use more than once. Every value is given as it is: formulas are for whatever writes the graph."},
         {"type", "object"},
         {"properties",
          {{"library", {{"type", "object"},
                        {"description", "A dictionary of reusable operations that can be referenced via the 'Instance' operation type."},
                        {"additionalProperties", operation}}},
           {"operation", operation},
-          {"parameters", {{"type", "object"},
-                          {"description", "Defaults for the names expressions read, so the graph evaluates on its own. A "
-                                          "design's values (Design.hpp) and per-entity args override them."},
-                          {"additionalProperties", {{"type", {"number", "boolean", "string", "array"}}}}}},
           {"deflection", {{"type", "array"}, {"minItems", 2}, {"maxItems", 3},
                           {"items", {{"type", "number"}, {"minimum", 0}}},
-                          {"description", "The graph's own tessellation, [linear, angular, shortest edge?] as a design's "
-                                          "deflection: a host builds this graph at it instead of its design's (small "
-                                          "hardware in a coarse design)."}}}}},
+                          {"description", "The graph's own tessellation, [linear, angular, shortest edge?], which a host builds "
+                                          "it at instead of the one it has for the rest (small hardware in a coarse scene)."}}}}},
         {"required", {"operation"}},
         {"additionalProperties", false},
         {"definitions",

@@ -1,4 +1,3 @@
-#include <CsgGraph/Design.hpp>
 #include <CsgGraph/Document.hpp>
 
 #include "GraphValidation.hpp"
@@ -216,14 +215,6 @@ std::vector<NodeView> Document::flatten() const {
 }
 
 std::vector<std::string> Document::validate() const {
-    // A parametric graph is checked as it resolves from its own defaults.
-    const std::string text = impl->document.dump();
-    if (GraphHasExpressions(text)) {
-        ResolvedGraph resolved = ResolveGraph(text, impl->sourceName);
-        if (!resolved.ok())
-            return resolved.errors;
-        return ValidateGraph(nlohmann::json::parse(resolved.json));
-    }
     return ValidateGraph(impl->document);
 }
 

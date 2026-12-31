@@ -18,13 +18,13 @@ by the tags the graph gives them. In outline:
             {"type": "Instance", "ref": "bolt_hole", "transform": {"translation": [-50, -26, 0]}}]}}
 ```
 
-- **Parts as data.** A graph follows [`schema/csg_graph.schema.json`](schema/csg_graph.schema.json), can hold a
-  library of its own shapes, and can take parameters and expressions in [Luau](https://luau.org).
+- **Parts as data.** A graph follows [`schema/csg_graph.schema.json`](schema/csg_graph.schema.json) and can hold
+  a library of its own shapes. It holds values only: formulas and scripts belong to whatever writes the graph.
 - **Tags** name faces and edges, for later operations and for the host (materials, picking).
 - **Messages name the node** they are about, and booleans are compared with the shapes they were made of.
 - **Pieces to collide with**: the same graph as boxes, cylinders and convex hulls, without making the solid.
 
-The public headers name no OpenCASCADE, Luau, nlohmann or host-engine types. The
+The public headers name no OpenCASCADE, nlohmann or host-engine types. The
 dependencies are private, so linking CsgGraph does not leak them into your
 project.
 
@@ -37,7 +37,7 @@ Use only as much as you need:
 | Turn a graph into a mesh | `csg::EvaluateFile` / `csg::EvaluateJson` | `CsgGraph/Evaluate.hpp` |
 | Bake every graph referenced by your scene tree | implement `csg::SceneAdapter`, call `csg::BakeScene` | `CsgGraph/SceneAdapter.hpp` |
 | Read a graph node by node | `csg::Document` | `CsgGraph/Document.hpp` |
-| Resolve parameters and expressions | `csg::ResolveGraph`, `csg::Design` | `CsgGraph/Design.hpp` |
+| Name a graph by what is in it, to keep its mesh | `csg::Sha256Hex(csg::CanonicalJson(...))` | `CsgGraph/Hash.hpp` |
 | Get simple solids for physics | `csg::PiecesOfJson` | `CsgGraph/Pieces.hpp` |
 | List every operation and its properties | `csg::Operations` | `CsgGraph/Schema.hpp` |
 
@@ -197,7 +197,7 @@ cmake --build --preset linux-debug
 ctest --preset linux-debug
 ```
 
-By default, OpenCASCADE 7.8.1, Luau and nlohmann/json are fetched and built from
+By default, OpenCASCADE 7.8.1 and nlohmann/json are fetched and built from
 source (OpenCASCADE takes a while the first time) into `.external_sources/` (override with `-DFETCHCONTENT_SRC_DIR=...`).
 To use an installed OpenCASCADE and nlohmann/json instead, pass `-DCSGGRAPH_USE_SYSTEM_DEPS=ON`.
 
@@ -221,7 +221,7 @@ include/CsgGraph/   public API
 src/                parser, validation, tessellation (OpenCASCADE stays here)
 schema/             the graph file format, written by csg_schema
 examples/           csg2obj (graph -> OBJ, the smallest complete integration) and a graph to try it on
-tools/              csg_check (checks graphs and scenes), csg_design (resolves designs), csg_schema, csg_tess_report
+tools/              csg_check (checks graphs and scenes), csg_schema, csg_tess_report
 tests/              dependency-free checks, run by ctest
 ```
 
@@ -229,5 +229,5 @@ tests/              dependency-free checks, run by ctest
 
 Copyright 2026 Lawrence Helps. Under the Apache License 2.0: see [LICENSE](LICENSE).
 
-The build fetches OpenCASCADE (LGPL 2.1 with an exception), Luau and nlohmann/json (both MIT).
+The build fetches OpenCASCADE (LGPL 2.1 with an exception) and nlohmann/json (MIT).
 [THIRD_PARTY.md](THIRD_PARTY.md) says what that means for a program you distribute.

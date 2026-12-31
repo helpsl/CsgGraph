@@ -29,8 +29,7 @@ enum class PropertyKind {
     Shapes,    // a list of operations
     Transform, // {translation?, rotation? {axis, angleDegrees}, scale?}
     TagMap,    // {from: to}
-    TagRules,  // a list of {first field, second field}, both text (Property::choices)
-    Args       // {name: value}, for an Instance's library entry
+    TagRules   // a list of {first field, second field}, both text (Property::choices)
 };
 
 struct Property {

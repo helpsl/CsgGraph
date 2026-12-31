@@ -1,4 +1,3 @@
-#include <CsgGraph/Design.hpp>
 #include <CsgGraph/Evaluate.hpp>
 
 #include "GraphValidation.hpp"
@@ -20,24 +19,10 @@ namespace {
 // Runs a parsed graph document through the evaluator and tessellator. Every
 // OpenCASCADE failure mode is caught here: a graph being edited live must be able
 // to be wrong without taking the process down.
-EvalResult EvaluateDocument(const nlohmann::json& literal, const std::string& sourceName,
+EvalResult EvaluateDocument(const nlohmann::json& document, const std::string& sourceName,
                             TessellationQuality quality) {
     EvalResult result;
     const auto start = std::chrono::steady_clock::now();
-
-    // A parametric graph evaluates on its own, from its "parameters" defaults
-    // (a host with a design resolves it against that first).
-    nlohmann::json resolvedDocument;
-    const std::string text = literal.dump();
-    if (GraphHasExpressions(text)) {
-        ResolvedGraph resolved = ResolveGraph(text, sourceName);
-        if (!resolved.ok()) {
-            result.errors = std::move(resolved.errors);
-            return result;
-        }
-        resolvedDocument = nlohmann::json::parse(resolved.json);
-    }
-    const nlohmann::json& document = resolvedDocument.is_null() ? literal : resolvedDocument;
 
     // Structural validation first, and not merely as a courtesy: Parser reads a
     // node's required parameters unconditionally, so evaluating a graph that is

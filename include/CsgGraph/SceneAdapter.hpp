@@ -35,13 +35,6 @@ public:
     // returns, so a host can cache its conversion by the result's address.
     virtual void attachModel(NodeHandle node, const EvalResult& result) = 0;
 
-    // The node's overrides of its graph's parameters (a JSON object, see
-    // Design.hpp), used when BakeOptions::design is set. The default has none.
-    virtual std::string graphArgs(NodeHandle node) {
-        (void)node;
-        return "{}";
-    }
-
     // Every diagnostic for a node's graph, including warnings on graphs that did
     // evaluate. The default drops them.
     virtual void reportError(NodeHandle node, const std::string& message) {
@@ -50,21 +43,14 @@ public:
     }
 };
 
-class Design;
-
 struct BakeOptions {
     std::filesystem::path baseDirectory;
     TessellationQuality quality = TessellationQuality::Fine();
-    // When set, each graph is resolved against this design (with the node's
-    // graphArgs) before it is evaluated, and nodes whose resolved graphs are
-    // alike share one evaluation. Unset, a parametric graph evaluates from its
-    // own defaults.
-    Design* design = nullptr;
 };
 
 struct BakeSummary {
     int nodesWithGraphs = 0;
-    int graphsEvaluated = 0; // distinct graphs (files, or resolved graphs with a design); nodes sharing one share its evaluation
+    int graphsEvaluated = 0; // distinct graph files; nodes sharing one share its evaluation
     int succeeded = 0;       // nodes that received a model
     int failed = 0;          // nodes whose graph produced no mesh
 };

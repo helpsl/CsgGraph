@@ -58,7 +58,7 @@ struct PieceResult {
     bool ok() const { return !pieces.empty(); }
 };
 
-// Never throws. A parametric graph is taken at its own defaults.
+// Never throws.
 PieceResult PiecesOfJson(std::string_view graphJson, const std::string& sourceName, const PieceQuality& quality = {});
 
 } // namespace csg

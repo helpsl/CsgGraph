@@ -1,4 +1,3 @@
-#include <CsgGraph/Design.hpp>
 #include <CsgGraph/Pieces.hpp>
 
 #include <nlohmann/json.hpp>
@@ -1886,15 +1885,7 @@ int PiecesVersion(std::string_view graphJson) {
 PieceResult PiecesOfJson(std::string_view graphJson, const std::string& sourceName, const PieceQuality& quality) {
     PieceResult result;
     try {
-        json document = json::parse(graphJson);
-        if (GraphHasExpressions(std::string(graphJson))) {
-            const ResolvedGraph resolved = ResolveGraph(std::string(graphJson), sourceName);
-            if (!resolved.ok()) {
-                result.errors = resolved.errors;
-                return result;
-            }
-            document = json::parse(resolved.json);
-        }
+        const json document = json::parse(graphJson);
         Pieces ps;
         PieceQuality now = quality;
         for (int attempt = 0;; ++attempt) {
