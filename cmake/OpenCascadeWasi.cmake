@@ -1,0 +1,46 @@
+# OpenCASCADE for WebAssembly: one static library of the packages CsgGraph needs, listed by OpenCASCADE itself (each
+# toolkit's PACKAGES, each package's FILES). Its own build has no notion of WASI, and brings toolkits not needed here.
+# Left out: what asks the operating system for files, users, signals or a stack (wasm/Platform.cpp has what is still
+# called of it).
+set(src "${opencascade_SOURCE_DIR}/src")
+set(toolkits TKernel TKMath TKG2d TKG3d TKGeomBase TKBRep TKGeomAlgo TKTopAlgo TKPrim TKBO TKBool TKShHealing TKMesh TKOffset TKFillet)
+set(left_out OSD_Directory OSD_File OSD_Host OSD_Path OSD_Process OSD_signal Standard_StackTrace
+             Message_PrinterSystemLog)
+set(headers "${CMAKE_BINARY_DIR}/include/opencascade")
+file(MAKE_DIRECTORY "${headers}")
+
+set(sources)
+foreach(toolkit IN LISTS toolkits)
+  file(STRINGS "${src}/${toolkit}/PACKAGES" packages)
+  foreach(package IN LISTS packages)
+    string(STRIP "${package}" package)
+    if(NOT package OR NOT EXISTS "${src}/${package}/FILES")
+      continue()
+    endif()
+    file(STRINGS "${src}/${package}/FILES" files)
+    foreach(file IN LISTS files)
+      string(REGEX REPLACE "^.*::" "" file "${file}")
+      string(STRIP "${file}" file)
+      get_filename_component(name "${file}" NAME_WE)
+      if(file MATCHES "\\.(cxx|cpp)$")
+        if(NOT name IN_LIST left_out)
+          list(APPEND sources "${src}/${package}/${file}")
+        endif()
+      elseif(file MATCHES "\\.(hxx|lxx|gxx|pxx|h)$")
+        file(COPY_FILE "${src}/${package}/${file}" "${headers}/${file}" ONLY_IF_DIFFERENT)
+      endif()
+    endforeach()
+  endforeach()
+endforeach()
+add_library(OpenCascadeWasi STATIC EXCLUDE_FROM_ALL ${sources})
+set_target_properties(OpenCascadeWasi PROPERTIES CXX_STANDARD 17 CXX_EXTENSIONS ON)
+target_include_directories(OpenCascadeWasi SYSTEM PUBLIC "${headers}")
+target_compile_definitions(OpenCascadeWasi PUBLIC OCCT_NO_PLUGINS _WASI_EMULATED_SIGNAL _WASI_EMULATED_PROCESS_CLOCKS
+                           _WASI_EMULATED_GETPID _WASI_EMULATED_MMAN _WASI_EMULATED_PTHREAD)
+target_compile_options(OpenCascadeWasi PRIVATE -w)
+target_link_libraries(OpenCascadeWasi PUBLIC wasi-emulated-signal wasi-emulated-process-clocks wasi-emulated-getpid
+                      wasi-emulated-mman wasi-emulated-pthread)
+foreach(toolkit IN LISTS toolkits)
+  add_library(${toolkit} INTERFACE)
+  target_link_libraries(${toolkit} INTERFACE OpenCascadeWasi)
+endforeach()

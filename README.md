@@ -214,11 +214,24 @@ If the parent project already defines the OpenCASCADE toolkit targets
 instead of building its own. Tests and examples are built only when CsgGraph
 is the top-level project (`CSGGRAPH_BUILD_TESTS`, `CSGGRAPH_BUILD_EXAMPLES`).
 
+### For a web page
+
+```sh
+cmake -S . -B .build/wasm -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=cmake/wasi-sdk.cmake
+cmake --build .build/wasm
+ctest --test-dir .build/wasm
+```
+
+makes `.build/wasm/package`, the JavaScript package `@helpsl/csggraph`: a WebAssembly module, what loads and calls it,
+and its types. [`wasm/README.md`](wasm/README.md) says how a page uses it. The toolchain,
+[wasi-sdk](https://github.com/WebAssembly/wasi-sdk) 25, is fetched unless `WASI_SDK_PREFIX` names one.
+
 ## Layout
 
 ```
 include/CsgGraph/   public API
 src/                parser, validation, tessellation (OpenCASCADE stays here)
+wasm/               the WebAssembly module and its JavaScript package
 schema/             the graph file format, written by csg_schema
 examples/           csg2obj (graph -> OBJ, the smallest complete integration) and a graph to try it on
 tools/              csg_check (checks graphs and scenes), csg_schema, csg_tess_report

@@ -13,3 +13,7 @@ The build fetches these; their sources are not in this repository.
 to pass on its licence, and to let people replace it with their own build of it. Linking it as shared libraries, as
 this build does, is the simple way to allow that. The build collects the licence texts in `data/licences` and lists
 them in `attributions.md`, in the build folder. The licence itself is what counts, not this summary.
+
+**The WebAssembly package** has OpenCASCADE inside its one module. Whoever serves it passes on the licence texts that
+are in the package, says that it uses OpenCASCADE, and points to the sources it was built from: this repository, which
+builds the same module with a changed OpenCASCADE too (`-DFETCHCONTENT_SOURCE_DIR_OPENCASCADE=...`).

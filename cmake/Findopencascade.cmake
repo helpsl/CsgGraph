@@ -3,8 +3,14 @@ if(NOT COMMAND generate_attribution)
   include(${CMAKE_CURRENT_LIST_DIR}/Attribution.cmake)
 endif()
 
+# For WebAssembly only the sources are fetched, and built by OpenCascadeWasi.cmake: there is no CMakeLists.txt in "src".
+if(CMAKE_SYSTEM_NAME STREQUAL "WASI")
+  set(sources_only SOURCE_SUBDIR src)
+endif()
+
 FetchContent_Declare(
   opencascade
+  ${sources_only}
   SYSTEM
   GIT_REPOSITORY https://github.com/Open-Cascade-SAS/OCCT.git
   GIT_TAG V7_8_1
@@ -55,6 +61,11 @@ FetchContent_MakeAvailable(opencascade)
 generate_attribution("OpenCASCADE" "7.8.1" "https://github.com/Open-Cascade-SAS/OCCT" "LGPL" "Open CASCADE S.A.S." "${opencascade_SOURCE_DIR}/LICENSE_LGPL_21.txt" "e237fa56668030e928551ddd60f05df5fe957f75eab874bbd017e085ed722e7c" "${opencascade_SOURCE_DIR}/OCCT_LGPL_EXCEPTION.txt")
 
 set(opencascade_FOUND TRUE)
+
+if(CMAKE_SYSTEM_NAME STREQUAL "WASI")
+  include(${CMAKE_CURRENT_LIST_DIR}/OpenCascadeWasi.cmake)
+  return()
+endif()
 
 # Fix OpenCascade targets so they natively propagate their include directories to consumers
 set(OCCT_MODULES TKMath TKernel TKPrim TKTopAlgo TKBO TKBRep TKMesh TKGeomAlgo TKGeomBase TKBool TKOffset TKFillet)

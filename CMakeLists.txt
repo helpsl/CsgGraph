@@ -27,6 +27,14 @@ if(NOT MSVC)
     add_compile_options(-ffp-contract=off)
 endif()
 
+# WebAssembly (cmake/wasi-sdk.cmake): the module and its JavaScript package are what is built.
+if(CMAKE_SYSTEM_NAME STREQUAL "WASI")
+    set(CSGGRAPH_BUILD_TESTS OFF)
+    set(CSGGRAPH_BUILD_EXAMPLES OFF)
+    set(CSGGRAPH_BUILD_TOOLS OFF)
+    add_compile_options(-fwasm-exceptions) # (theirs too: errors are thrown through all of them)
+endif()
+
 list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/cmake")
 
 set(CSGGRAPH_OCCT_TOOLKITS TKernel TKMath TKBRep TKGeomBase TKGeomAlgo TKTopAlgo TKPrim TKBO TKMesh TKOffset TKFillet)
@@ -79,6 +87,11 @@ elseif(NOT CSGGRAPH_USE_SYSTEM_DEPS)
     # A source-built OCCT collects its headers here, and a parent project's own
     # find module may not have put that on the toolkit targets.
     target_include_directories(CsgGraph SYSTEM PRIVATE ${CMAKE_BINARY_DIR}/include/opencascade)
+endif()
+
+if(CMAKE_SYSTEM_NAME STREQUAL "WASI")
+    enable_testing()
+    add_subdirectory(wasm)
 endif()
 
 if(CSGGRAPH_BUILD_EXAMPLES)
