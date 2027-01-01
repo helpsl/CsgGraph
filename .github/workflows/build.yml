@@ -79,6 +79,9 @@ jobs:
       - name: Pack
         run: |
           cmake --install .build/native --component CsgGraph --strip --prefix dist
+          # (src/Format.hpp says why)
+          nm -C dist/lib/libCsgGraph*.a > symbols.txt
+          if grep -E 'std::(__format|basic_format|vformat)' symbols.txt; then echo "::error::std::format is in the library"; exit 1; fi
           mkdir release && cd dist && zip -qry ../release/csggraph-${{ matrix.platform }}.zip .
       # Fetched by a project of its own, which GCC builds: linked into a small shared library, which is loaded and
       # evaluates an example. What the zip was made from is out of reach by then.
@@ -89,6 +92,11 @@ jobs:
             -DCSGGRAPH_ZIP=$PWD/release/csggraph-${{ matrix.platform }}.zip
           cmake --build .build/package
           ctest --test-dir .build/package --verbose --no-tests=error
+      # The same with a newer compiler and C++ library than the zip's
+      - name: Test the zip, with GCC 16
+        run: |
+          docker run --rm -v "$PWD:/csggraph:ro" -v "$PWD/.build/package/_deps/csggraph-src:/zip:ro" \
+            gcc:16@sha256:5738433af0b366a8cd0108c4e009c92c252d10c1123ac5383fd63133a670d1cf bash /csggraph/tests/package/newer.sh /zip
       - uses: actions/upload-artifact@v7
         with:
           name: csggraph-${{ matrix.platform }}

@@ -233,7 +233,7 @@ The API is C++, so the host's compiler and C++ standard library have to go with 
 
 | Zip | Compiler | C++ standard library | Runs on |
 |---|---|---|---|
-| `linux-x64`, `linux-arm64` | clang 18 | libstdc++ 13; hosts use GCC 13 or newer, or clang with that libstdc++ | glibc 2.39 (Ubuntu 24.04) or newer |
+| `linux-x64`, `linux-arm64` | clang 18 | libstdc++ 13; hosts use it or a newer one, with GCC or clang, as C++20 or C++23 (tested with 13 and 16) | glibc 2.39 (Ubuntu 24.04) or newer |
 | `android-arm64-v8a`, `android-x86_64` | clang 18, of NDK r27 | its libc++, shared: `-DANDROID_STL=c++_shared`, with NDK r27 or newer | API level 29 or newer |
 
 The exact versions are in the zip's `share/CsgGraph/build.txt`, and in `CsgGraph_COMPILER` and `CsgGraph_CXX_LIBRARY` after

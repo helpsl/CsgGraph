@@ -1,8 +1,10 @@
+#include <CsgGraph/Document.hpp>
 #include <CsgGraph/EvaluatorProcess.hpp>
 #include <CsgGraph/Hash.hpp>
 #include <CsgGraph/Pieces.hpp>
 
 #include <cstdio>
+#include <format>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -23,8 +25,15 @@ extern "C" unsigned probe(const char* file, const char* evaluator)
     std::string bytes;
     for (const csg::Vertex& v : result.mesh.vertices)
         bytes.append(reinterpret_cast<const char*>(v.position), sizeof v.position);
-    std::printf("%u triangles, positions %.16s, pieces' rules %.16s\n", result.triangleCount(),
-                csg::Sha256Hex(bytes).c_str(), csg::PiecesRulesHash().c_str());
+    // std::format here too, of another C++ library than the zip's: each must keep to its own
+    std::string error;
+    const auto document = csg::Document::Load(file, error);
+    const std::string said = std::format("{} triangles in {} nodes, {:.1f} high, positions {:.16}, pieces' rules {:.16}",
+                                         result.triangleCount(), document ? document->flatten().size() : 0,
+                                         result.boundsMax[2] - result.boundsMin[2], csg::Sha256Hex(bytes), csg::PiecesRulesHash());
+    std::printf("%s\n", said.c_str());
+    if (!document || csg::EvaluateJson("{}", "empty").errors.empty())
+        return 0;
     return result.ok() && result.errors.empty() && separate.ok() && separate.triangleCount() == result.triangleCount()
                ? result.triangleCount() : 0;
 }

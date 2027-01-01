@@ -1,10 +1,10 @@
 #include <CsgGraph/EvaluatorProcess.hpp>
 
+#include "Format.hpp"
 #include "Wire.hpp"
 
 #include <algorithm>
 #include <chrono>
-#include <format>
 
 #if defined(__linux__)
 #include <cerrno>
@@ -75,8 +75,8 @@ std::string EvaluatorProcess::stop() {
     if (ended > 0 && WIFSIGNALED(status))
         return strsignal(WTERMSIG(status));
     if (ended > 0 && WEXITSTATUS(status) == wire::kCrashedAtLimit)
-        return std::format("{} (its limit is {:g} GB)", kOutOfMemory, double(limits.memoryBytes) / double(1u << 30));
-    return ended > 0 ? std::format("it ended with {}", WEXITSTATUS(status)) : "it ended";
+        return Format("{} (its limit is {:g} GB)", kOutOfMemory, double(limits.memoryBytes) / double(1u << 30));
+    return ended > 0 ? Format("it ended with {}", WEXITSTATUS(status)) : "it ended";
 }
 
 EvalResult EvaluatorProcess::evaluate(std::string_view graphJson, const std::string& sourceName,
@@ -86,7 +86,7 @@ EvalResult EvaluatorProcess::evaluate(std::string_view graphJson, const std::str
     const auto began = Clock::now();
     const auto failed = [&](const std::string& why) {
         EvalResult result;
-        result.errors.push_back(std::format("{}: {}", sourceName, why));
+        result.errors.push_back(Format("{}: {}", sourceName, why));
         result.evalMs = std::chrono::duration<double, std::milli>(Clock::now() - began).count();
         return result;
     };
@@ -98,7 +98,7 @@ EvalResult EvaluatorProcess::evaluate(std::string_view graphJson, const std::str
             stop();
     }
     if (std::string error; m_process < 0 && !start(error))
-        return failed(std::format("the evaluator {} did not start: {}", m_program.string(), error));
+        return failed(Format("the evaluator {} did not start: {}", m_program.string(), error));
 
     // Everything below waits here: for the socket, the time limit or cancel().
     std::string why;
@@ -108,7 +108,7 @@ EvalResult EvaluatorProcess::evaluate(std::string_view graphJson, const std::str
             if (m_cancelled)
                 why = "cancelled";
             else if (limits.seconds > 0 && left <= 0)
-                why = std::format("stopped after {:g} s, its time limit", limits.seconds);
+                why = Format("stopped after {:g} s, its time limit", limits.seconds);
             if (!why.empty())
                 return false;
             pollfd end{m_socket, events, 0};
@@ -151,7 +151,7 @@ EvalResult EvaluatorProcess::evaluate(std::string_view graphJson, const std::str
     try {
         if (send(&header, sizeof header) && send(request.data(), request.size()) && receive(&header, sizeof header)) {
             if (header.magic != wire::Header{}.magic) {
-                why = std::format("{} is not this library's evaluator", m_program.string());
+                why = Format("{} is not this library's evaluator", m_program.string());
             } else {
                 std::string answer(header.size, '\0');
                 if (receive(answer.data(), answer.size())) {
@@ -166,10 +166,10 @@ EvalResult EvaluatorProcess::evaluate(std::string_view graphJson, const std::str
             }
         }
     } catch (const std::exception& e) { // (no memory for the answer here)
-        why = std::format("the evaluator's answer can't be taken: {}", e.what());
+        why = Format("the evaluator's answer can't be taken: {}", e.what());
     }
     const std::string end = stop();
-    return failed(why.empty() ? std::format("the evaluator crashed: {}", end) : why);
+    return failed(why.empty() ? Format("the evaluator crashed: {}", end) : why);
 }
 
 #else

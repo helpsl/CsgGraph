@@ -1,13 +1,13 @@
 // csg_evaluator: evaluates graphs for an EvaluatorProcess, which starts it. One after another from
 // its stdin, a socket, until that is closed.
 
+#include "Format.hpp"
 #include "Wire.hpp"
 
 #include <algorithm>
 #include <cerrno>
 #include <csignal>
 #include <cstdio>
-#include <format>
 #include <poll.h>
 #include <sys/mman.h>
 #include <sys/resource.h>
@@ -110,7 +110,7 @@ int main() {
             if (request.memoryBytes)
                 for (std::string& e : result.errors)
                     if (e.find(csg::kOutOfMemory) != std::string::npos)
-                        e += std::format(" (its limit is {:g} GB)", double(request.memoryBytes) / double(1u << 30));
+                        e += csg::Format(" (its limit is {:g} GB)", double(request.memoryBytes) / double(1u << 30));
             answer = csg::wire::Write(result);
         }
         header.used = UsedMegabytes();

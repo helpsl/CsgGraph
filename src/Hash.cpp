@@ -1,11 +1,12 @@
 #include <CsgGraph/Hash.hpp>
 
+#include "Format.hpp"
+
 #include <nlohmann/json.hpp>
 
 #include <charconv>
 #include <cmath>
 #include <cstdint>
-#include <format>
 
 using json = nlohmann::json;
 
@@ -120,7 +121,7 @@ std::string Sha256Hex(std::string_view bytes) {
     }
     std::string hex;
     for (uint32_t v : h)
-        hex += std::format("{:08x}", v);
+        hex += Format("{:08x}", v);
     return hex;
 }
 

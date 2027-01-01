@@ -8,6 +8,9 @@ FetchContent_MakeAvailable(CsgGraph)
 find_package(CsgGraph CONFIG REQUIRED PATHS ${csggraph_SOURCE_DIR} NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
 message(STATUS "CsgGraph ${CsgGraph_VERSION}: ${CsgGraph_COMPILER}, ${CsgGraph_CXX_LIBRARY}")
 
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 # As a host's plug-in would be: the library inside a shared one, loaded by a program that knows nothing of it
 add_library(probe SHARED probe.cpp)
 target_link_libraries(probe PRIVATE CsgGraph::CsgGraph)

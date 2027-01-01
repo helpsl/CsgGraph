@@ -1,11 +1,12 @@
 #include <CsgGraph/Pieces.hpp>
 
+#include "Format.hpp"
+
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <format>
 #include <map>
 #include <numbers>
 #include <numeric>
@@ -1910,13 +1911,13 @@ PieceResult PiecesOfJson(std::string_view graphJson, const std::string& sourceNa
             ps = Deriver(now).run(document);
             const auto around = ps.empty() ? std::nullopt : hullAround(ps);
             if (!around || std::min({around->hi.x - around->lo.x, around->hi.y - around->lo.y, around->hi.z - around->lo.z}) > quality.panel) {
-                result.errors.push_back(std::format("{}: over {} pieces, and not flat", sourceName, quality.mostPieces));
+                result.errors.push_back(Format("{}: over {} pieces, and not flat", sourceName, quality.mostPieces));
                 return result;
             }
             ps = {*around};
         }
         if (ps.empty()) {
-            result.errors.push_back(std::format("{}: nothing solid", sourceName));
+            result.errors.push_back(Format("{}: nothing solid", sourceName));
             return result;
         }
         if (ps.size() > 1)
@@ -1936,7 +1937,7 @@ PieceResult PiecesOfJson(std::string_view graphJson, const std::string& sourceNa
             result.boundsMin[i] = static_cast<float>(lo[i]), result.boundsMax[i] = static_cast<float>(hi[i]);
     } catch (const std::exception& e) {
         result.pieces.clear();
-        result.errors.push_back(std::format("{}: {}", sourceName, e.what()));
+        result.errors.push_back(Format("{}: {}", sourceName, e.what()));
     }
     return result;
 }

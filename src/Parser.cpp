@@ -1,3 +1,4 @@
+#include "Format.hpp"
 #include "Parser.hpp"
 #include "GraphValidation.hpp"
 #include "Profile.hpp"
@@ -12,7 +13,6 @@
 #include <TopTools_IndexedDataMapOfShapeListOfShape.hxx>
 #include <TopTools_IndexedMapOfShape.hxx>
 #include <gp_Ax3.hxx>
-#include <format>
 #include <algorithm>
 #include <numbers>
 #include <BRepPrimAPI_MakeBox.hxx>
@@ -93,20 +93,20 @@ void BuildValidBoolean(BRepAlgoAPI_BooleanOperation& op, ParserState& state, con
 void ReportBoolean(ParserState& state, const std::string& type, BooleanKind kind, const std::vector<BooleanInput>& inputs,
                    const TopoDS_Shape& result) {
     for (const std::string& problem : CheckBoolean(kind, inputs, result))
-        state.errors.push_back(std::format("{}{} came out wrong: {}", kCheckWarning, type, problem));
+        state.errors.push_back(Format("{}{} came out wrong: {}", kCheckWarning, type, problem));
 }
 
 // The other operations' results, which nothing rebuilds: only reported.
 void ReportInvalid(ParserState& state, const std::string& type, const TopoDS_Shape& result) {
     if (HasFault(result))
-        state.errors.push_back(std::format("{}{} produced an invalid solid", kCheckWarning, type));
+        state.errors.push_back(Format("{}{} produced an invalid solid", kCheckWarning, type));
 }
 
 // A pattern's inputs: the shape itself and its copies.
 std::vector<BooleanInput> PatternInputs(const TopoDS_Shape& shape, const TopTools_ListOfShape& copies) {
     std::vector<BooleanInput> inputs{{shape, "the shape"}};
     for (const TopoDS_Shape& copy : copies)
-        inputs.push_back({copy, std::format("copy {}", inputs.size())});
+        inputs.push_back({copy, Format("copy {}", inputs.size())});
     return inputs;
 }
 
@@ -128,7 +128,7 @@ bool HasTag(const std::unordered_map<std::string, std::vector<Shape>>& tagMap, c
 // wonder why a fillet or shell did not happen.
 void WarnUnmatched(ParserState& state, const std::string& type, const char* field, const std::string& tag,
                    const char* kind) {
-    state.errors.push_back(std::format("Warning: {} {} '{}' matches no {}", type, field, tag, kind));
+    state.errors.push_back(Format("Warning: {} {} '{}' matches no {}", type, field, tag, kind));
 }
 
 // The edges a Fillet or Chamfer acts on: its targetEdges tags plus any
@@ -177,7 +177,7 @@ std::vector<TopoDS_Edge> SelectEdges(const nlohmann::json& node, const TopoDS_Sh
         for (int i = 1; i <= facesOfEdge.Extent(); ++i)
             any |= choose(TopoDS::Edge(facesOfEdge.FindKey(i)));
         if (!any)
-            state.errors.push_back(std::format("Warning: {} allEdges found no edges", type));
+            state.errors.push_back(Format("Warning: {} allEdges found no edges", type));
     }
     for (const auto& tg : node.value("edgesOfFaces", nlohmann::json::array())) {
         const std::string t = tg.get<std::string>();
@@ -221,7 +221,7 @@ std::vector<TopoDS_Edge> SelectEdges(const nlohmann::json& node, const TopoDS_Sh
                 any |= choose(e);
         }
         if (!any)
-            state.errors.push_back(std::format("Warning: {} edgesParallelTo matches no straight edge", type));
+            state.errors.push_back(Format("Warning: {} edgesParallelTo matches no straight edge", type));
     }
 
     std::vector<TopoDS_Edge> edges;
@@ -395,7 +395,7 @@ void LocateErrors(ParserState& state) {
         std::string& message = state.errors[state.located];
         // (Hosts match this one whole: parts made of separate solids on purpose.)
         if (!state.path.empty() && message.find(" separate solids; ") == std::string::npos)
-            message += std::format(" (at {})", state.path);
+            message += Format(" (at {})", state.path);
     }
 }
 
@@ -466,7 +466,7 @@ TopoDS_Shape Parser::BuildNode(const nlohmann::json& node, ParserState& state) {
         BRepPrimAPI_MakeBox boxMaker(dx, dy, dz);
         boxMaker.Build();
         if (!boxMaker.IsDone()) {
-            state.errors.push_back(std::format("Error: MakeBox API failed. dx={} dy={} dz={}", dx, dy, dz));
+            state.errors.push_back(Format("Error: MakeBox API failed. dx={} dy={} dz={}", dx, dy, dz));
         } else {
             resultShape = boxMaker.Shape();
         }
@@ -504,7 +504,7 @@ TopoDS_Shape Parser::BuildNode(const nlohmann::json& node, ParserState& state) {
         BRepPrimAPI_MakeCylinder cylMaker(r, h);
         cylMaker.Build();
         if (!cylMaker.IsDone()) {
-            state.errors.push_back(std::format("Error: MakeCylinder API failed. r={} h={}", r, h));
+            state.errors.push_back(Format("Error: MakeCylinder API failed. r={} h={}", r, h));
         } else {
             resultShape = cylMaker.Shape();
         }
@@ -764,7 +764,7 @@ TopoDS_Shape Parser::BuildNode(const nlohmann::json& node, ParserState& state) {
                 TopTools_ListOfShape arguments, tools;
                 arguments.Append(resultShape);
                 for (size_t i = 1; i < shapes.size(); ++i) {
-                    inputs.push_back({EvaluateNode(shapes[i], state, std::format("/shapes/{}", i)), std::format("shapes/{}", i)});
+                    inputs.push_back({EvaluateNode(shapes[i], state, Format("/shapes/{}", i)), Format("shapes/{}", i)});
                     tools.Append(inputs.back().shape);
                 }
 
@@ -786,7 +786,7 @@ TopoDS_Shape Parser::BuildNode(const nlohmann::json& node, ParserState& state) {
                         ++solids;
                     // ("separate": true says they are meant to be: a joint's bolts drawn apart)
                     if (solids > 1 && !node.value("separate", false))
-                        state.errors.push_back(std::format(
+                        state.errors.push_back(Format(
                             "Warning: Fuse left {} separate solids; a shape does not touch the rest", solids));
                 }
             }
@@ -798,7 +798,7 @@ TopoDS_Shape Parser::BuildNode(const nlohmann::json& node, ParserState& state) {
             std::vector<BooleanInput> inputs{{resultShape, "shapes/0"}};
             bool made = shapes.size() > 1;
             for (size_t i = 1; i < shapes.size(); ++i) {
-                inputs.push_back({EvaluateNode(shapes[i], state, std::format("/shapes/{}", i)), std::format("shapes/{}", i)});
+                inputs.push_back({EvaluateNode(shapes[i], state, Format("/shapes/{}", i)), Format("shapes/{}", i)});
                 BRepAlgoAPI_Common commonAPI(resultShape, inputs.back().shape);
                 BuildValidBoolean(commonAPI, state, "Common");
                 if (!commonAPI.IsDone()) {
@@ -827,7 +827,7 @@ TopoDS_Shape Parser::BuildNode(const nlohmann::json& node, ParserState& state) {
             resultShape = EvaluateNode(objects[0], state, "/objects/0");
             inputs.push_back({resultShape, "objects/0"});
             for (size_t i = 1; i < objects.size(); ++i) {
-                inputs.push_back({EvaluateNode(objects[i], state, std::format("/objects/{}", i)), std::format("objects/{}", i)});
+                inputs.push_back({EvaluateNode(objects[i], state, Format("/objects/{}", i)), Format("objects/{}", i)});
                 BRepAlgoAPI_Fuse fuseAPI(resultShape, inputs.back().shape);
                 BuildValidBoolean(fuseAPI, state, "Fuse");
                 if (!fuseAPI.IsDone()) {
@@ -841,7 +841,7 @@ TopoDS_Shape Parser::BuildNode(const nlohmann::json& node, ParserState& state) {
             TopoDS_Shape toolShape = EvaluateNode(tools[0], state, "/tools/0");
             inputs.push_back({toolShape, "tools/0", true});
             for (size_t i = 1; i < tools.size(); ++i) {
-                inputs.push_back({EvaluateNode(tools[i], state, std::format("/tools/{}", i)), std::format("tools/{}", i), true});
+                inputs.push_back({EvaluateNode(tools[i], state, Format("/tools/{}", i)), Format("tools/{}", i), true});
                 BRepAlgoAPI_Fuse fuseAPI(toolShape, inputs.back().shape);
                 BuildValidBoolean(fuseAPI, state, "Fuse");
                 if (!fuseAPI.IsDone()) {
@@ -1243,7 +1243,7 @@ TopoDS_Shape Parser::BuildNode(const nlohmann::json& node, ParserState& state) {
         int sections = 0;
         size_t index = 0;
         for (const auto& child : node["shapes"]) {
-            const TopoDS_Shape section = EvaluateNode(child, state, std::format("/shapes/{}", index++));
+            const TopoDS_Shape section = EvaluateNode(child, state, Format("/shapes/{}", index++));
             if (section.IsNull() || section.ShapeType() != TopAbs_FACE) {
                 state.errors.emplace_back("Error: Loft section is not a profile");
                 continue;

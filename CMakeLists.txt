@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(CsgGraph VERSION 0.1.0 LANGUAGES CXX)
+project(CsgGraph VERSION 0.1.1 LANGUAGES CXX)
 
 # Usable standalone or as a subproject (add_subdirectory / FetchContent). As a
 # subproject it reuses OpenCASCADE and nlohmann_json targets the parent already
@@ -58,7 +58,7 @@ endif()
 
 # What a graph can hold (Schema.hpp), its name (Hash.hpp) and its pieces to collide with (Pieces.hpp): no OpenCASCADE,
 # so tools that only check or write graphs need no CAD kernel.
-add_library(CsgGraphCore STATIC src/Hash.cpp src/Pieces.cpp src/Schema.cpp)
+add_library(CsgGraphCore STATIC src/Format.cpp src/Hash.cpp src/Pieces.cpp src/Schema.cpp)
 add_library(CsgGraph::Core ALIAS CsgGraphCore)
 target_compile_features(CsgGraphCore PUBLIC cxx_std_20)
 target_include_directories(CsgGraphCore PUBLIC ${CMAKE_CURRENT_LIST_DIR}/include)

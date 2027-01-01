@@ -1,9 +1,9 @@
+#include "Format.hpp"
 #include "GraphValidation.hpp"
 
 #include <CsgGraph/Schema.hpp>
 
 #include <algorithm>
-#include <format>
 #include <string>
 #include <vector>
 
@@ -24,17 +24,17 @@ void CheckProfile(const json& rows, bool revolve, const std::string& pointer, st
         const bool numeric = row.is_array() && (row.size() == 2 || row.size() == 3) &&
                              std::all_of(row.begin(), row.end(), [](const json& v) { return v.is_number(); });
         if (!numeric) {
-            errors.push_back(std::format("{}/{}: expected [x, y] or [x, y, radius]", pointer, i));
+            errors.push_back(Format("{}/{}: expected [x, y] or [x, y, radius]", pointer, i));
             continue;
         }
         if (width == 0)
             width = row.size();
         else if (row.size() != width)
-            errors.push_back(std::format("{}/{}: every row must have {} values", pointer, i, width));
+            errors.push_back(Format("{}/{}: every row must have {} values", pointer, i, width));
         if (row.size() == 3 && row[2].get<double>() < 0)
-            errors.push_back(std::format("{}/{}: corner radius may not be negative", pointer, i));
+            errors.push_back(Format("{}/{}: corner radius may not be negative", pointer, i));
         if (revolve && row[0].get<double>() < 0)
-            errors.push_back(std::format("{}/{}: a Revolve profile lies at x >= 0 (x is the radius)", pointer, i));
+            errors.push_back(Format("{}/{}: a Revolve profile lies at x >= 0 (x is the radius)", pointer, i));
     }
 }
 
@@ -42,19 +42,19 @@ void CheckProfile(const json& rows, bool revolve, const std::string& pointer, st
 void CheckKeys(const json& object, const std::vector<std::string>& allowed, const std::string& pointer,
                std::vector<std::string>& errors) {
     if (!object.is_object()) {
-        errors.push_back(std::format("{}: expected an object", pointer));
+        errors.push_back(Format("{}: expected an object", pointer));
         return;
     }
     for (const auto& [key, value] : object.items())
         if (std::find(allowed.begin(), allowed.end(), key) == allowed.end())
-            errors.push_back(std::format("{}: unknown property '{}'", pointer, key));
+            errors.push_back(Format("{}: unknown property '{}'", pointer, key));
 }
 
 // Formulas ("=WIDTH / 2") are for whatever writes a graph: said once each, and nothing else about them.
 void CheckFormulas(const json& value, const std::string& pointer, std::vector<std::string>& errors) {
     if (value.is_string()) {
         if (value.get_ref<const std::string&>().starts_with('='))
-            errors.push_back(std::format("{}: '{}' is a formula: a graph holds values, so work it out first", pointer,
+            errors.push_back(Format("{}: '{}' is a formula: a graph holds values, so work it out first", pointer,
                                          value.get_ref<const std::string&>()));
     } else if (value.is_structured()) {
         for (const auto& [key, child] : value.items())
@@ -83,20 +83,20 @@ std::vector<std::string> ValidateGraph(const json& document) {
     auto validateNode = [&](const json& node, const std::string& pointer, std::vector<std::string>& stack,
                             auto& validateRef) -> void {
         if (!node.is_object()) {
-            errors.push_back(std::format("{}: expected an operation object", pointer));
+            errors.push_back(Format("{}: expected an operation object", pointer));
             return;
         }
 
         const std::string type = node.value("type", "");
         const Operation* operation = FindOperation(type);
         if (!operation) {
-            errors.push_back(std::format("{}: unknown operation type '{}'", pointer, type));
+            errors.push_back(Format("{}: unknown operation type '{}'", pointer, type));
             return;
         }
 
         for (const Property& p : operation->properties)
             if (p.required && !node.contains(p.name))
-                errors.push_back(std::format("{}: {} requires '{}'", pointer, type, p.name));
+                errors.push_back(Format("{}: {} requires '{}'", pointer, type, p.name));
 
         // A misspelt or invented key would otherwise be ignored, and the graph
         // would evaluate to something other than what its author wrote.
@@ -104,16 +104,16 @@ std::vector<std::string> ValidateGraph(const json& document) {
             const bool common = std::any_of(CommonProperties().begin(), CommonProperties().end(),
                                             [&](const Property& p) { return p.name == key; });
             if (key != "type" && !common && !operation->property(key))
-                errors.push_back(std::format("{}: '{}' is not a property of {}", pointer, key, type));
+                errors.push_back(Format("{}: '{}' is not a property of {}", pointer, key, type));
         }
         if (type == "Sweep" && node.contains("profile") == node.contains("radius"))
-            errors.push_back(std::format("{}: Sweep needs either 'profile' or 'radius' (a circle), not both", pointer));
+            errors.push_back(Format("{}: Sweep needs either 'profile' or 'radius' (a circle), not both", pointer));
         if (type == "Fillet" || type == "Chamfer") {
             const bool selects = node.contains("targetEdges") || node.value("allEdges", false) ||
                                  node.contains("edgesOfFaces") || node.contains("edgesBetween") ||
                                  node.contains("edgesParallelTo");
             if (!selects)
-                errors.push_back(std::format("{}: {} needs targetEdges or an edge selector "
+                errors.push_back(Format("{}: {} needs targetEdges or an edge selector "
                                              "(allEdges, edgesOfFaces, edgesBetween, edgesParallelTo)", pointer, type));
         }
         if (node.contains("profile"))
@@ -122,7 +122,7 @@ std::vector<std::string> ValidateGraph(const json& document) {
             CheckKeys(node["transform"], {"translation", "rotation", "scale"}, pointer + "/transform", errors);
             if (node["transform"].is_object() && node["transform"].contains("scale") &&
                 !(node["transform"]["scale"].is_number() && node["transform"]["scale"].get<double>() > 0.0))
-                errors.push_back(std::format("{}/transform/scale: a uniform scale, a positive number", pointer));
+                errors.push_back(Format("{}/transform/scale: a uniform scale, a positive number", pointer));
             if (node["transform"].is_object() && node["transform"].contains("rotation"))
                 CheckKeys(node["transform"]["rotation"], {"axis", "angleDegrees"}, pointer + "/transform/rotation",
                           errors);
@@ -130,11 +130,11 @@ std::vector<std::string> ValidateGraph(const json& document) {
         if (node.contains("intersectionEdgeTags") && node["intersectionEdgeTags"].is_array())
             for (size_t i = 0; i < node["intersectionEdgeTags"].size(); ++i)
                 CheckKeys(node["intersectionEdgeTags"][i], {"touchingFaceTag", "assignEdgeTag"},
-                          std::format("{}/intersectionEdgeTags/{}", pointer, i), errors);
+                          Format("{}/intersectionEdgeTags/{}", pointer, i), errors);
         if (node.contains("intersectionFaceTags") && node["intersectionFaceTags"].is_array())
             for (size_t i = 0; i < node["intersectionFaceTags"].size(); ++i)
                 CheckKeys(node["intersectionFaceTags"][i], {"sourceFaceTag", "assignFaceTag"},
-                          std::format("{}/intersectionFaceTags/{}", pointer, i), errors);
+                          Format("{}/intersectionFaceTags/{}", pointer, i), errors);
 
         for (const Property& p : operation->properties) {
             auto value = node.find(p.name);
@@ -146,12 +146,12 @@ std::vector<std::string> ValidateGraph(const json& document) {
             case PropertyKind::Texts:
             case PropertyKind::Shapes:
                 if (!value->is_array())
-                    errors.push_back(std::format("{}: '{}' must be an array", pointer, p.name));
+                    errors.push_back(Format("{}: '{}' must be an array", pointer, p.name));
                 else if (value->size() < size_t(p.minCount))
-                    errors.push_back(std::format("{}: '{}' needs at least {} entries, has {}", pointer, p.name, p.minCount,
+                    errors.push_back(Format("{}: '{}' needs at least {} entries, has {}", pointer, p.name, p.minCount,
                                                  value->size()));
                 else if (p.maxCount > 0 && value->size() > size_t(p.maxCount))
-                    errors.push_back(std::format("{}: '{}' takes at most {} entries, has {}", pointer, p.name, p.maxCount,
+                    errors.push_back(Format("{}: '{}' takes at most {} entries, has {}", pointer, p.name, p.maxCount,
                                                  value->size()));
                 break;
             case PropertyKind::Text:
@@ -161,17 +161,17 @@ std::vector<std::string> ValidateGraph(const json& document) {
                     std::string choices;
                     for (const std::string& c : p.choices)
                         choices += (choices.empty() ? "" : ", ") + c;
-                    errors.push_back(std::format("{}: '{}' is one of: {}", pointer, p.name, choices));
+                    errors.push_back(Format("{}: '{}' is one of: {}", pointer, p.name, choices));
                 }
                 break;
             case PropertyKind::Number:
             case PropertyKind::Integer:
                 if (!value->is_number())
-                    errors.push_back(std::format("{}: '{}' must be a number", pointer, p.name));
+                    errors.push_back(Format("{}: '{}' must be a number", pointer, p.name));
                 break;
             case PropertyKind::Bool:
                 if (!value->is_boolean())
-                    errors.push_back(std::format("{}: '{}' must be true or false", pointer, p.name));
+                    errors.push_back(Format("{}: '{}' must be true or false", pointer, p.name));
                 break;
             default:
                 break;
@@ -202,7 +202,7 @@ std::vector<std::string> ValidateGraph(const json& document) {
                     }
                 }
                 if (intrinsicElsewhere)
-                    errors.push_back(std::format("{}: '{}' is not a {} of {}", pointer, name, block, type));
+                    errors.push_back(Format("{}: '{}' is not a {} of {}", pointer, name, block, type));
             }
         };
         checkTags("faceTags", operation->faceTags);
@@ -211,14 +211,14 @@ std::vector<std::string> ValidateGraph(const json& document) {
         if (type == "Instance") {
             const std::string ref = node.value("ref", "");
             if (ref.empty()) {
-                errors.push_back(std::format("{}: Instance requires a non-empty 'ref'", pointer));
+                errors.push_back(Format("{}: Instance requires a non-empty 'ref'", pointer));
             } else if (!library.contains(ref)) {
-                errors.push_back(std::format("{}: library has no entry '{}'", pointer, ref));
+                errors.push_back(Format("{}: library has no entry '{}'", pointer, ref));
             } else if (std::find(stack.begin(), stack.end(), ref) != stack.end()) {
                 std::string chain;
                 for (const auto& active : stack)
                     chain += active + " -> ";
-                errors.push_back(std::format("{}: circular library reference: {}{}", pointer, chain, ref));
+                errors.push_back(Format("{}: circular library reference: {}{}", pointer, chain, ref));
             } else {
                 stack.push_back(ref);
                 validateRef(library[ref], "/library/" + ref, stack, validateRef);
@@ -230,9 +230,9 @@ std::vector<std::string> ValidateGraph(const json& document) {
         auto placeChild = [&](const json& child, const std::string& at) {
             const bool isProfile = child.is_object() && child.value("type", "") == "Profile";
             if (type == "Loft" && !isProfile)
-                errors.push_back(std::format("{}: a Loft's shapes must be Profile sections", at));
+                errors.push_back(Format("{}: a Loft's shapes must be Profile sections", at));
             else if (type != "Loft" && isProfile)
-                errors.push_back(std::format("{}: a Profile can only be a section of a Loft", at));
+                errors.push_back(Format("{}: a Profile can only be a section of a Loft", at));
             validateRef(child, at, stack, validateRef);
         };
         if (node.contains("shape"))
@@ -241,7 +241,7 @@ std::vector<std::string> ValidateGraph(const json& document) {
             if (!node.contains(key) || !node[key].is_array())
                 continue;
             for (size_t i = 0; i < node[key].size(); ++i)
-                placeChild(node[key][i], std::format("{}/{}/{}", pointer, key, i));
+                placeChild(node[key][i], Format("{}/{}/{}", pointer, key, i));
         }
     };
 
@@ -251,7 +251,7 @@ std::vector<std::string> ValidateGraph(const json& document) {
     }
     for (const auto& [key, value] : document.items())
         if (key != "library" && key != "operation" && key != "deflection")
-            errors.push_back(std::format("graph: unknown top-level property '{}'", key));
+            errors.push_back(Format("graph: unknown top-level property '{}'", key));
     // the graph's own tessellation (a host builds it at this, not at its own)
     if (document.contains("deflection")) {
         const json& d = document["deflection"];

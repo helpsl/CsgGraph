@@ -1,5 +1,6 @@
 #include <CsgGraph/Evaluate.hpp>
 
+#include "Format.hpp"
 #include "GraphValidation.hpp"
 #include "Parser.hpp"
 #include "Profile.hpp"
@@ -10,7 +11,6 @@
 #include <Standard_OutOfMemory.hxx>
 #include <chrono>
 #include <cmath>
-#include <format>
 #include <fstream>
 #include <new>
 
@@ -31,7 +31,7 @@ EvalResult EvaluateDocument(const nlohmann::json& document, const std::string& s
     // missing one aborts the process instead of failing.
     if (std::vector<std::string> problems = ValidateGraph(document); !problems.empty()) {
         for (auto& problem : problems)
-            result.errors.push_back(std::format("{}: {}", sourceName, problem));
+            result.errors.push_back(Format("{}: {}", sourceName, problem));
         return result;
     }
 
@@ -39,7 +39,7 @@ EvalResult EvaluateDocument(const nlohmann::json& document, const std::string& s
     const auto failed = [&](const std::string& what) {
         LocateErrors(state);
         result.errors.insert(result.errors.end(), state.errors.begin(), state.errors.end());
-        result.errors.push_back(state.path.empty() ? what : std::format("{} (at {})", what, state.path));
+        result.errors.push_back(state.path.empty() ? what : Format("{} (at {})", what, state.path));
     };
     try {
         if (document.contains("library"))
@@ -52,7 +52,7 @@ EvalResult EvaluateDocument(const nlohmann::json& document, const std::string& s
         state.located = 0;
 
         if (shape.IsNull()) {
-            result.errors.push_back(std::format("{}: evaluation yielded a null shape", sourceName));
+            result.errors.push_back(Format("{}: evaluation yielded a null shape", sourceName));
         } else {
             ShapeBounds(shape, result.boundsMin, result.boundsMax);
             if (quality.unifyFaces)
@@ -71,18 +71,18 @@ EvalResult EvaluateDocument(const nlohmann::json& document, const std::string& s
                     result.errors.push_back("Warning: Check: " + problem);
             std::string tubeError;
             if (!TubeOfSweep(document["operation"], result.tube, tubeError) && !tubeError.empty())
-                result.errors.push_back(std::format("{}: {}", sourceName, tubeError));
+                result.errors.push_back(Format("{}: {}", sourceName, tubeError));
         }
     } catch (const Standard_OutOfMemory&) {
-        failed(std::format("{}: {}", sourceName, kOutOfMemory));
+        failed(Format("{}: {}", sourceName, kOutOfMemory));
     } catch (const std::bad_alloc&) {
-        failed(std::format("{}: {}", sourceName, kOutOfMemory));
+        failed(Format("{}: {}", sourceName, kOutOfMemory));
     } catch (const Standard_Failure& e) {
-        failed(std::format("{}: OpenCASCADE error: {}", sourceName, e.GetMessageString()));
+        failed(Format("{}: OpenCASCADE error: {}", sourceName, e.GetMessageString()));
     } catch (const std::exception& e) {
-        failed(std::format("{}: {}", sourceName, e.what()));
+        failed(Format("{}: {}", sourceName, e.what()));
     } catch (...) {
-        failed(std::format("{}: unknown error during evaluation", sourceName));
+        failed(Format("{}: unknown error during evaluation", sourceName));
     }
 
     result.evalMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
@@ -92,13 +92,13 @@ EvalResult EvaluateDocument(const nlohmann::json& document, const std::string& s
 bool ReadDocument(const std::filesystem::path& graphPath, nlohmann::json& outDocument, std::string& outError) {
     std::ifstream file(graphPath);
     if (!file.is_open()) {
-        outError = std::format("Failed to open graph file: {}", graphPath.string());
+        outError = Format("Failed to open graph file: {}", graphPath.string());
         return false;
     }
     try {
         file >> outDocument;
     } catch (const std::exception& e) {
-        outError = std::format("Failed to parse {}: {}", graphPath.string(), e.what());
+        outError = Format("Failed to parse {}: {}", graphPath.string(), e.what());
         return false;
     }
     return true;
@@ -123,7 +123,7 @@ EvalResult EvaluateJson(std::string_view graphJson, const std::string& sourceNam
         document = nlohmann::json::parse(graphJson);
     } catch (const std::exception& e) {
         EvalResult result;
-        result.errors.push_back(std::format("Failed to parse {}: {}", sourceName, e.what()));
+        result.errors.push_back(Format("Failed to parse {}: {}", sourceName, e.what()));
         return result;
     }
     return EvaluateDocument(document, sourceName, quality);

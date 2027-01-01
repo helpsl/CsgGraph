@@ -1,3 +1,4 @@
+#include "Format.hpp"
 #include "ShapeChecks.hpp"
 
 #include <BOPTools_AlgoTools3D.hxx>
@@ -22,7 +23,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <format>
 #include <iterator>
 #include <cstdint>
 #include <memory>
@@ -235,19 +235,19 @@ private:
         switch (kind_) {
         case BooleanKind::Fuse:
             if (object && !inside)
-                return std::format("part of {} is missing", object->name);
+                return Format("part of {} is missing", object->name);
             break;
         case BooleanKind::Cut:
             if (object && tool && inside)
-                return std::format("{} did not cut all it reaches", tool->name);
+                return Format("{} did not cut all it reaches", tool->name);
             if (object && !tool && !inside)
-                return std::format("part of {} is missing where no tool reaches", object->name);
+                return Format("part of {} is missing where no tool reaches", object->name);
             break;
         case BooleanKind::Common:
             if (!outside && !inside)
                 return "part of what the shapes share is missing";
             if (outside && inside)
-                return std::format("it reaches outside {}", outside->name);
+                return Format("it reaches outside {}", outside->name);
             break;
         }
         if (!object && inside)
@@ -388,8 +388,8 @@ std::string CheckClosed(const Mesh& mesh) {
     if (edges.empty())
         return turned();
     const float* where = at(edges.front().from);
-    return std::format("the mesh is not closed: a face is missing, doubled or turned over near ({:.6g}, {:.6g}, {:.6g}) ({} open edges)",
-                       where[0], where[1], where[2], edges.size());
+    return Format("the mesh is not closed: a face is missing, doubled or turned over near ({:.6g}, {:.6g}, {:.6g}) ({} open edges)",
+                       double(where[0]), double(where[1]), double(where[2]), edges.size());
 }
 
 } // namespace csg

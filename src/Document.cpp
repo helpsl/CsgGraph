@@ -1,9 +1,9 @@
 #include <CsgGraph/Document.hpp>
 
+#include "Format.hpp"
 #include "GraphValidation.hpp"
 
 #include <algorithm>
-#include <format>
 #include <fstream>
 #include <nlohmann/json.hpp>
 #include <set>
@@ -137,7 +137,7 @@ Document::~Document() = default;
 std::unique_ptr<Document> Document::Load(const std::filesystem::path& path, std::string& outError) {
     std::ifstream file(path);
     if (!file.is_open()) {
-        outError = std::format("Failed to open {}", path.string());
+        outError = Format("Failed to open {}", path.string());
         return nullptr;
     }
     std::string contents((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
@@ -154,11 +154,11 @@ std::unique_ptr<Document> Document::FromJson(std::string_view json_text, std::st
     try {
         parsed = json::parse(json_text);
     } catch (const std::exception& e) {
-        outError = std::format("Failed to parse {}: {}", sourceName, e.what());
+        outError = Format("Failed to parse {}: {}", sourceName, e.what());
         return nullptr;
     }
     if (!parsed.is_object() || !parsed.contains("operation")) {
-        outError = std::format("{}: graph has no 'operation'", sourceName);
+        outError = Format("{}: graph has no 'operation'", sourceName);
         return nullptr;
     }
 
@@ -200,7 +200,7 @@ std::vector<NodeView> Document::flatten() const {
                 continue;
             const json& array = node[key];
             for (size_t i = 0; i < array.size(); ++i)
-                visitRef(array[i], std::format("{}/{}/{}", pointer, key, i), arraySlot, "", depth + 1, visitRef);
+                visitRef(array[i], Format("{}/{}/{}", pointer, key, i), arraySlot, "", depth + 1, visitRef);
         }
     };
 

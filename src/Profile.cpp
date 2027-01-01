@@ -8,6 +8,7 @@
 #include <TopExp_Explorer.hxx>
 #include <TopoDS.hxx>
 #include <gp_Ax3.hxx>
+#include "Format.hpp"
 #include "Profile.hpp"
 
 #include <BRepBuilderAPI_MakeEdge.hxx>
@@ -32,7 +33,6 @@
 #include <TopoDS_Vertex.hxx>
 #include <gp_Pnt.hxx>
 
-#include <format>
 #include <vector>
 
 namespace csg {
@@ -68,14 +68,14 @@ TopoDS_Wire MixedOutline(const std::vector<Corner>& corners, const nlohmann::jso
     for (const auto& c : curves) { // (in order, none over another)
         const int from = c.value("from", -1), to = c.value("to", -1);
         if (from < static_cast<int>(after) || to < from + 2 || to >= static_cast<int>(n)) {
-            error = std::format("profile: the curve {}..{} is out of order, shorter than 3 points or past the outline", from, to);
+            error = Format("profile: the curve {}..{} is out of order, shorter than 3 points or past the outline", from, to);
             return {};
         }
         starts[from] = &c;
         ends[from] = after = static_cast<size_t>(to);
         for (int i = from; i <= to; ++i)
             if (corners[i].radius > 0.0) {
-                error = std::format("profile: point {} is on a curve and has a corner radius", i);
+                error = Format("profile: point {} is on a curve and has a corner radius", i);
                 return {};
             }
     }
@@ -87,7 +87,7 @@ TopoDS_Wire MixedOutline(const std::vector<Corner>& corners, const nlohmann::jso
         if (!starts[i]) {
             const size_t next = (i + 1) % n;
             if (corners[i].point.Distance(corners[next].point) < 1e-9) {
-                error = std::format("profile: point {} is repeated", i);
+                error = Format("profile: point {} is repeated", i);
                 return {};
             }
             wire.Add(BRepBuilderAPI_MakeEdge(vertices[i], vertices[next]).Edge());
@@ -116,7 +116,7 @@ TopoDS_Wire MixedOutline(const std::vector<Corner>& corners, const nlohmann::jso
             curve.Load(tangents, given, Standard_False);
         curve.Perform();
         if (!curve.IsDone()) {
-            error = std::format("profile: the curve {}..{} could not be built (repeated points?)", i, to);
+            error = Format("profile: the curve {}..{} could not be built (repeated points?)", i, to);
             return {};
         }
         wire.Add(BRepBuilderAPI_MakeEdge(curve.Curve(), vertices[i], vertices[to]).Edge());
@@ -192,7 +192,7 @@ TopoDS_Face BuildProfileFace(const nlohmann::json& rows, bool smooth, std::strin
                 }
             }
             if (fillets.Status() != ChFi2d_IsDone) {
-                error = std::format("profile: corner radius {} at ({}, {}) does not fit", c.radius, c.point.X(),
+                error = Format("profile: corner radius {} at ({}, {}) does not fit", c.radius, c.point.X(),
                                     c.point.Y());
                 return {};
             }
@@ -257,7 +257,7 @@ TopoDS_Wire BuildPathWire(const nlohmann::json& points, bool spline, std::string
             for (size_t i = 1; i + 1 < pts.size(); ++i) {
                 const gp_Vec in(pts[i - 1], pts[i]), out(pts[i], pts[i + 1]);
                 if (in.Magnitude() <= Precision::Confusion() || out.Magnitude() <= Precision::Confusion()) {
-                    error = std::format("path: point {} is repeated", i);
+                    error = Format("path: point {} is repeated", i);
                     return {};
                 }
                 const double turn = in.Angle(out);
@@ -266,7 +266,7 @@ TopoDS_Wire BuildPathWire(const nlohmann::json& points, bool spline, std::string
                 const double cut = bendRadius * std::tan(turn / 2);
                 // what the leg before has left after its own bend, and all of the leg after
                 if (cut > last.Distance(pts[i]) + 1e-6 || cut > out.Magnitude() + 1e-6 || turn > 3.1) {
-                    error = std::format("path: the bend at point {} is longer than its leg", i);
+                    error = Format("path: the bend at point {} is longer than its leg", i);
                     return {};
                 }
                 const gp_Dir a(in), b(out);
@@ -274,7 +274,7 @@ TopoDS_Wire BuildPathWire(const nlohmann::json& points, bool spline, std::string
                 straight(start);
                 GC_MakeArcOfCircle arc(last, gp_Vec(a), end);
                 if (!arc.IsDone()) {
-                    error = std::format("path: the bend at point {} could not be built", i);
+                    error = Format("path: the bend at point {} could not be built", i);
                     return {};
                 }
                 const TopoDS_Vertex to = BRepBuilderAPI_MakeVertex(end);
