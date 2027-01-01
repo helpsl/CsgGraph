@@ -43,6 +43,9 @@ struct TessellationQuality {
 // wants to list or refuse such parts can tell them by this.
 inline constexpr std::string_view kCheckWarning = "Warning: Check: ";
 
+// In the message of a graph that needed more memory than there was, or than it was allowed.
+inline constexpr std::string_view kOutOfMemory = "out of memory";
+
 struct EvalResult {
     Mesh mesh;
     float boundsMin[3] = {0.0f, 0.0f, 0.0f};

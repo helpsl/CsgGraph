@@ -66,12 +66,14 @@ target_link_libraries(CsgGraphCore PRIVATE nlohmann_json::nlohmann_json)
 add_library(CsgGraph STATIC
     src/Document.cpp
     src/Evaluate.cpp
+    src/EvaluatorProcess.cpp
     src/GraphValidation.cpp
     src/Parser.cpp
     src/Profile.cpp
     src/SceneAdapter.cpp
     src/ShapeChecks.cpp
     src/Tessellate.cpp
+    src/Wire.cpp
 )
 add_library(CsgGraph::CsgGraph ALIAS CsgGraph)
 
@@ -87,6 +89,13 @@ elseif(NOT CSGGRAPH_USE_SYSTEM_DEPS)
     # A source-built OCCT collects its headers here, and a parent project's own
     # find module may not have put that on the toolkit targets.
     target_include_directories(CsgGraph SYSTEM PRIVATE ${CMAKE_BINARY_DIR}/include/opencascade)
+endif()
+
+# The program an EvaluatorProcess starts: a host puts it beside its own.
+if(CMAKE_SYSTEM_NAME MATCHES "^(Linux|Android)$")
+    find_package(Threads REQUIRED)
+    add_executable(csg_evaluator src/evaluator_main.cpp)
+    target_link_libraries(csg_evaluator PRIVATE CsgGraph Threads::Threads)
 endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "WASI")

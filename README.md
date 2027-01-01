@@ -35,6 +35,7 @@ Use only as much as you need:
 | You want to... | Use | Header |
 |---|---|---|
 | Turn a graph into a mesh | `csg::EvaluateFile` / `csg::EvaluateJson` | `CsgGraph/Evaluate.hpp` |
+| The same, safe from a graph that crashes, hangs or takes all the memory | `csg::EvaluatorProcess` (Linux) | `CsgGraph/EvaluatorProcess.hpp` |
 | Bake every graph referenced by your scene tree | implement `csg::SceneAdapter`, call `csg::BakeScene` | `CsgGraph/SceneAdapter.hpp` |
 | Read a graph node by node | `csg::Document` | `CsgGraph/Document.hpp` |
 | Name a graph by what is in it, to keep its mesh | `csg::Sha256Hex(csg::CanonicalJson(...))` | `CsgGraph/Hash.hpp` |

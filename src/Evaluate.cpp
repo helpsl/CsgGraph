@@ -7,10 +7,12 @@
 #include "Tessellate.hpp"
 
 #include <Standard_Failure.hxx>
+#include <Standard_OutOfMemory.hxx>
 #include <chrono>
 #include <cmath>
 #include <format>
 #include <fstream>
+#include <new>
 
 namespace csg {
 
@@ -71,6 +73,10 @@ EvalResult EvaluateDocument(const nlohmann::json& document, const std::string& s
             if (!TubeOfSweep(document["operation"], result.tube, tubeError) && !tubeError.empty())
                 result.errors.push_back(std::format("{}: {}", sourceName, tubeError));
         }
+    } catch (const Standard_OutOfMemory&) {
+        failed(std::format("{}: {}", sourceName, kOutOfMemory));
+    } catch (const std::bad_alloc&) {
+        failed(std::format("{}: {}", sourceName, kOutOfMemory));
     } catch (const Standard_Failure& e) {
         failed(std::format("{}: OpenCASCADE error: {}", sourceName, e.GetMessageString()));
     } catch (const std::exception& e) {

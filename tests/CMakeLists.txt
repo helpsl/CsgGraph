@@ -13,6 +13,15 @@ target_include_directories(CsgGraphShapeChecksTest PRIVATE ${PROJECT_SOURCE_DIR}
 target_include_directories(CsgGraphShapeChecksTest SYSTEM PRIVATE $<TARGET_PROPERTY:CsgGraph,INCLUDE_DIRECTORIES>)
 csggraph_add_test(CsgGraphSceneAdapterTest test_scene_adapter.cpp)
 
+if(TARGET csg_evaluator)
+    csggraph_add_test(CsgGraphEvaluatorProcessTest test_evaluator_process.cpp)
+    add_executable(crashing_evaluator crashing_evaluator.cpp)
+    target_compile_definitions(CsgGraphEvaluatorProcessTest PRIVATE
+        EVALUATOR="$<TARGET_FILE:csg_evaluator>" CRASHING_EVALUATOR="$<TARGET_FILE:crashing_evaluator>"
+        EXAMPLE="${PROJECT_SOURCE_DIR}/examples/bearing_bracket.geom.json")
+    add_dependencies(CsgGraphEvaluatorProcessTest csg_evaluator crashing_evaluator)
+endif()
+
 csggraph_add_test(CsgGraphSchemaTest test_schema.cpp)
 target_link_libraries(CsgGraphSchemaTest PRIVATE nlohmann_json::nlohmann_json)
 target_compile_definitions(CsgGraphSchemaTest PRIVATE SCHEMA_FILE="${PROJECT_SOURCE_DIR}/schema/csg_graph.schema.json")
