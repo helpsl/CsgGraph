@@ -29,6 +29,7 @@ target_compile_definitions(CsgGraphSchemaTest PRIVATE SCHEMA_FILE="${PROJECT_SOU
 # (needs no OpenCASCADE: nor may what it tests)
 add_executable(CsgGraphPiecesTest test_pieces.cpp)
 target_link_libraries(CsgGraphPiecesTest PRIVATE CsgGraph::Core)
+target_compile_definitions(CsgGraphPiecesTest PRIVATE PIECES_SOURCE="${PROJECT_SOURCE_DIR}/src/Pieces.cpp")
 add_test(NAME CsgGraphPiecesTest COMMAND CsgGraphPiecesTest)
 
 # Authored content checks (csg_check).

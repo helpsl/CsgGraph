@@ -1882,6 +1882,8 @@ int PiecesVersion(std::string_view graphJson) {
     }
 }
 
+std::string PiecesRulesHash() { return CSGGRAPH_PIECES_RULES; }
+
 PieceResult PiecesOfJson(std::string_view graphJson, const std::string& sourceName, const PieceQuality& quality) {
     PieceResult result;
     try {

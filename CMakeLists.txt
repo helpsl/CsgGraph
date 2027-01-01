@@ -63,6 +63,13 @@ target_compile_features(CsgGraphCore PUBLIC cxx_std_20)
 target_include_directories(CsgGraphCore PUBLIC ${CMAKE_CURRENT_LIST_DIR}/include)
 target_link_libraries(CsgGraphCore PRIVATE nlohmann_json::nlohmann_json)
 
+# PiecesRulesHash(): of the file as the repository keeps it (LF), so that every checkout gives the same.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS src/Pieces.cpp)
+file(READ src/Pieces.cpp pieces_rules)
+string(REPLACE "\r\n" "\n" pieces_rules "${pieces_rules}")
+string(SHA256 pieces_rules_hash "${pieces_rules}")
+set_source_files_properties(src/Pieces.cpp PROPERTIES COMPILE_DEFINITIONS CSGGRAPH_PIECES_RULES="${pieces_rules_hash}")
+
 add_library(CsgGraph STATIC
     src/Document.cpp
     src/Evaluate.cpp

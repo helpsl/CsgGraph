@@ -3,11 +3,14 @@
 
 #include "TestHarness.hpp"
 
+#include <CsgGraph/Hash.hpp>
 #include <CsgGraph/Pieces.hpp>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -224,6 +227,13 @@ void testTurned() {
   CHECK(csg::PiecesVersion(R"({"operation": {"type": "MakeSphere", "radius": 50}})") == csg::kPiecesVersion && csg::PiecesVersion("no graph") == csg::kPiecesVersion);
 }
 
+void testRulesHash() {
+  std::ifstream file(PIECES_SOURCE, std::ios::binary);
+  std::string rules{std::istreambuf_iterator<char>(file), {}};
+  std::erase(rules, '\r');
+  CHECK(!rules.empty() && csg::PiecesRulesHash() == csg::Sha256Hex(rules));
+}
+
 }  // namespace
 
 int main() {
@@ -232,5 +242,6 @@ int main() {
   testProfiles();
   testTurned();
   testFine();
+  testRulesHash();
   return Finish("CsgGraphPiecesTest");
 }

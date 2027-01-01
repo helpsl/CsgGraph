@@ -23,6 +23,10 @@ constexpr int kPiecesVersion = 1;
 // The version of this graph's: over kPiecesVersion where a change since makes others of it, so that a host works out
 // only those again. 2: turned shapes that cut each other, a ball or a ring among them. Cheap for all others.
 int PiecesVersion(std::string_view graphJson);
+// The SHA-256 of the rules themselves, src/Pieces.cpp as it was when the library was built. It changes with every edit
+// of that file, one that changes no pieces too, so nothing can be missed: pieces kept under another may be out of date.
+// (Not in it: PieceQuality's defaults, which are in this header. A host that relies on them names those as well.)
+std::string PiecesRulesHash();
 
 struct Piece {
     enum class Kind : uint8_t { Box, Cylinder, Capsule, Sphere, Hull };
