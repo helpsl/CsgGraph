@@ -10,6 +10,10 @@ set(CSGGRAPH_PACKAGED_TOOLKITS TKFillet TKOffset TKMesh TKBool TKBO TKPrim TKShH
 # Found beside each other, wherever the folder is put
 set_target_properties(${CSGGRAPH_PACKAGED_TOOLKITS} PROPERTIES INSTALL_RPATH "$ORIGIN")
 
+# (the NDK adds -g to every build: three quarters of these two, and --strip leaves it in them)
+foreach(library CsgGraph CsgGraphCore)
+    target_compile_options(${library} PRIVATE $<$<AND:$<PLATFORM_ID:Android>,$<CONFIG:Release>>:-g0>)
+endforeach()
 install(TARGETS CsgGraph CsgGraphCore ARCHIVE DESTINATION lib)
 install(TARGETS ${CSGGRAPH_PACKAGED_TOOLKITS} LIBRARY DESTINATION lib)
 install(DIRECTORY include/CsgGraph DESTINATION include)
