@@ -8,6 +8,7 @@ project(CsgGraph VERSION 0.1.0 LANGUAGES CXX)
 option(CSGGRAPH_BUILD_TESTS "Build CsgGraph's tests" ${PROJECT_IS_TOP_LEVEL})
 option(CSGGRAPH_BUILD_EXAMPLES "Build CsgGraph's examples" ${PROJECT_IS_TOP_LEVEL})
 option(CSGGRAPH_BUILD_TOOLS "Build CsgGraph's tools" ${PROJECT_IS_TOP_LEVEL})
+set(CSGGRAPH_VERSION ${PROJECT_VERSION} CACHE STRING "The version the packages say they are")
 option(CSGGRAPH_USE_SYSTEM_DEPS "Use installed OpenCASCADE and nlohmann_json instead of fetching them" OFF)
 
 if(PROJECT_IS_TOP_LEVEL)
@@ -90,6 +91,10 @@ target_include_directories(CsgGraph PUBLIC ${CMAKE_CURRENT_LIST_DIR}/include)
 # OpenCASCADE and nlohmann are PRIVATE on purpose: nothing under include/ names
 # either, so linking CsgGraph does not drag CAD types into the host.
 target_link_libraries(CsgGraph PUBLIC CsgGraphCore PRIVATE nlohmann_json::nlohmann_json ${CSGGRAPH_OCCT_TOOLKITS})
+# Static, but a host may link them into a shared library of its own
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "WASI")
+    set_target_properties(CsgGraph CsgGraphCore PROPERTIES POSITION_INDEPENDENT_CODE ON)
+endif()
 if(OpenCASCADE_INCLUDE_DIR)
     target_include_directories(CsgGraph SYSTEM PRIVATE ${OpenCASCADE_INCLUDE_DIR})
 elseif(NOT CSGGRAPH_USE_SYSTEM_DEPS)
@@ -116,6 +121,11 @@ endif()
 
 if(CSGGRAPH_BUILD_TOOLS)
     add_subdirectory(tools)
+endif()
+
+# What a release's zip holds (cmake --install DIR --component CsgGraph --prefix TO). Not on Windows yet.
+if(PROJECT_IS_TOP_LEVEL AND UNIX AND NOT CSGGRAPH_USE_SYSTEM_DEPS AND NOT CMAKE_SYSTEM_NAME STREQUAL "WASI")
+    include(cmake/Install.cmake)
 endif()
 
 if(CSGGRAPH_BUILD_TESTS)

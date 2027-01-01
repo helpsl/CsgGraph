@@ -215,6 +215,36 @@ If the parent project already defines the OpenCASCADE toolkit targets
 instead of building its own. Tests and examples are built only when CsgGraph
 is the top-level project (`CSGGRAPH_BUILD_TESTS`, `CSGGRAPH_BUILD_EXAMPLES`).
 
+### From a release
+
+Each [release](https://github.com/helpsl/CsgGraph/releases) has a zip for each platform, so that neither CsgGraph nor
+OpenCASCADE has to be compiled, and the JavaScript package (`helpsl-csggraph-1.2.3.tgz`).
+
+```cmake
+FetchContent_Declare(CsgGraph
+    URL https://github.com/helpsl/CsgGraph/releases/download/v1.2.3/csggraph-linux-x64-1.2.3.zip
+    URL_HASH SHA256=...)   # the release's page shows it
+FetchContent_MakeAvailable(CsgGraph)
+find_package(CsgGraph CONFIG REQUIRED PATHS ${csggraph_SOURCE_DIR} NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(my_app PRIVATE CsgGraph::CsgGraph)
+```
+
+The API is C++, so the host's compiler and C++ standard library have to go with those of the zip:
+
+| Zip | Compiler | C++ standard library | Runs on |
+|---|---|---|---|
+| `linux-x64`, `linux-arm64` | clang 18 | libstdc++ 13; hosts use GCC 13 or newer, or clang with that libstdc++ | glibc 2.39 (Ubuntu 24.04) or newer |
+| `android-arm64-v8a`, `android-x86_64` | clang 18, of NDK r27 | its libc++, shared: `-DANDROID_STL=c++_shared`, with NDK r27 or newer | API level 29 or newer |
+
+The exact versions are in the zip's `share/CsgGraph/build.txt`, and in `CsgGraph_COMPILER` and `CsgGraph_CXX_LIBRARY` after
+`find_package`. All are built with `-ffp-contract=off`. A zip holds the headers, the library (static, and fit to go into
+a shared library), OpenCASCADE as shared libraries, the schema, the licences, `csg_evaluator`
+(the target `CsgGraph::csg_evaluator`), and for Linux `csg2obj`, `csg_check` and `csg_schema`. A host ships the `libTK*.so`
+files and `csg_evaluator` beside its own program, and on Android `libc++_shared.so` as well. (An Android app may start
+only programs that were installed with its libraries: pack it under a name such as `libcsg_evaluator.so`.)
+
+Publishing a release with a tag `v1.2.3` builds and attaches these (`.github/workflows/build.yml`).
+
 ### For a web page
 
 ```sh

@@ -1,0 +1,29 @@
+@PACKAGE_INIT@
+# CsgGraph::CsgGraph; CsgGraph::Core, which needs no OpenCASCADE; and CsgGraph::csg_evaluator, the program an
+# EvaluatorProcess starts.
+set(CsgGraph_COMPILER "@CSGGRAPH_BUILD_COMPILER@")
+set(CsgGraph_CXX_LIBRARY "@CSGGRAPH_BUILD_CXX_LIBRARY@")
+if(TARGET CsgGraph::CsgGraph)
+    return()
+endif()
+
+set(_csggraph_lib "${PACKAGE_PREFIX_DIR}/lib")
+set(_csggraph_toolkits "@CSGGRAPH_PACKAGED_TOOLKITS@")
+list(TRANSFORM _csggraph_toolkits REPLACE "(.+)" "${_csggraph_lib}/lib\\1.so")
+
+add_library(CsgGraph::Core STATIC IMPORTED)
+set_target_properties(CsgGraph::Core PROPERTIES
+    IMPORTED_LOCATION "${_csggraph_lib}/libCsgGraphCore.a"
+    INTERFACE_INCLUDE_DIRECTORIES "${PACKAGE_PREFIX_DIR}/include"
+    INTERFACE_COMPILE_FEATURES cxx_std_20)
+
+add_library(CsgGraph::CsgGraph STATIC IMPORTED)
+set_target_properties(CsgGraph::CsgGraph PROPERTIES
+    IMPORTED_LOCATION "${_csggraph_lib}/libCsgGraph.a"
+    INTERFACE_LINK_LIBRARIES "CsgGraph::Core;${_csggraph_toolkits}")
+
+add_executable(CsgGraph::csg_evaluator IMPORTED)
+set_target_properties(CsgGraph::csg_evaluator PROPERTIES IMPORTED_LOCATION "${PACKAGE_PREFIX_DIR}/bin/csg_evaluator")
+
+unset(_csggraph_lib)
+unset(_csggraph_toolkits)
